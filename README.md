@@ -1,6 +1,6 @@
 # Omar Sheta: Portfolio
 
-Personal portfolio for **Omar Sheta, AI Automation Engineer (n8n · LLMs · APIs)**.
+Personal portfolio for **Omar Sheta, AI Automation Developer (n8n · LLMs · APIs)**.
 Built with **Astro 7 + Tailwind CSS 4 + TypeScript**, fully static, with almost no JavaScript.
 
 - 🏠 One-page home: hero, tools, case studies, services, process, about, contact

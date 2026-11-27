@@ -9,7 +9,7 @@
 
 export const site = {
   name: 'Omar Sheta',
-  role: 'AI Automation Engineer',
+  role: 'AI Automation Developer',
   stack: 'n8n · LLMs · APIs',
 
   /** Used in <title>, search results and link previews. Keep it under ~155 characters. */

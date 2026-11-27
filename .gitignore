@@ -23,3 +23,6 @@ n8n-workflows/
 
 # Claude/editor local config
 .claude/
+
+# Private files (CV with phone number, personal data). Never committed.
+private/
