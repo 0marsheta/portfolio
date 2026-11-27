@@ -1,0 +1,81 @@
+---
+/**
+ * "What I can automate": client-focused services.
+ * Edit the copy here. Keep each one tied to a business outcome.
+ */
+import Icon from '@/components/ui/Icon.astro';
+import type { IconName } from '@/lib/icons';
+import SectionHeader from '@/components/ui/SectionHeader.astro';
+import { mailto } from '@/lib/links';
+
+const services: { icon: IconName; title: string; body: string; examples: string[] }[] = [
+  {
+    icon: 'inbox',
+    title: 'Lead capture & follow-up',
+    body: 'Collect leads from every channel, qualify them with AI, update your CRM and follow up automatically, so no inquiry waits for someone to notice it.',
+    examples: ['Form & WhatsApp intake', 'AI lead scoring', 'CRM sync', 'Nurture sequences'],
+  },
+  {
+    icon: 'chat',
+    title: 'Customer support automation',
+    body: 'Answer routine questions instantly with real data, and route complaints to a human with the context they need to resolve them quickly.',
+    examples: ['Order status replies', 'Ticket classification', 'Smart escalation'],
+  },
+  {
+    icon: 'pen',
+    title: 'Content operations',
+    body: 'Turn a simple brief into ideas, scripts and platform-ready drafts, with a human approval step before anything goes live.',
+    examples: ['Idea generation', 'Multi-platform drafts', 'Approval workflows'],
+  },
+  {
+    icon: 'plug',
+    title: 'Custom integrations',
+    body: 'Connect the tools you already pay for. Move data between apps, sync spreadsheets and CRMs, and remove copy-paste work from your team’s day.',
+    examples: ['REST APIs & webhooks', 'Google Workspace', 'Airtable', 'Reporting'],
+  },
+];
+---
+
+<section id="services" class="relative border-y border-line bg-surface/40 py-20 sm:py-28" aria-labelledby="services-title">
+  <div class="container-x">
+    <div class="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+      <SectionHeader
+        id="services-title"
+        eyebrow="What I can automate"
+        title="Hand off the work that repeats every day"
+        lead="If your team does the same steps every day, those steps can usually be automated, and AI can handle the judgment calls that used to need a person."
+      />
+      <a
+        href={mailto('Can this be automated?')}
+        class="group inline-flex shrink-0 items-center gap-1.5 text-sm font-medium text-accent-text"
+        data-reveal
+      >
+        Not sure if your process fits? Ask me
+        <Icon name="arrow-right" size={15} class="transition-transform group-hover:translate-x-0.5" />
+      </a>
+    </div>
+
+    <ul class="mt-12 grid gap-4 sm:grid-cols-2">
+      {
+        services.map((s, i) => (
+          <li
+            class="card group relative p-6 transition-colors duration-300 hover:border-line-strong sm:p-7"
+            data-reveal
+            style={`--reveal-delay:${i * 70}ms`}
+          >
+            <span class="flex size-10 items-center justify-center rounded-xl border border-line bg-surface-2 text-accent-text transition-colors group-hover:border-accent/40">
+              <Icon name={s.icon} size={18} />
+            </span>
+            <h3 class="mt-5 text-lg font-semibold tracking-tight">{s.title}</h3>
+            <p class="mt-2 text-muted text-pretty">{s.body}</p>
+            <ul class="mt-5 flex flex-wrap gap-1.5" aria-label="Examples">
+              {s.examples.map((e) => (
+                <li class="chip">{e}</li>
+              ))}
+            </ul>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</section>

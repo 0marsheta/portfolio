@@ -1,0 +1,82 @@
+---
+/**
+ * Auto-generated project artwork, built from the project's `flow`.
+ * Used whenever no cover image exists yet, so cards never look empty.
+ * Drop src/assets/projects/<slug>/cover.png to replace it with a real screenshot.
+ */
+import Icon from '@/components/ui/Icon.astro';
+import type { Project } from '@/lib/projects';
+
+interface Props {
+  flow: Project['data']['flow'];
+  title: string;
+  compact?: boolean;
+}
+
+const { flow, title, compact = false } = Astro.props;
+const nodes = flow.slice(0, compact ? 4 : 6);
+---
+
+<div
+  class="project-art dot-grid relative flex size-full items-center justify-center overflow-hidden bg-surface-2/60"
+  role="img"
+  aria-label={`Workflow diagram for ${title}: ${flow.map((n) => n.label).join(', then ')}`}
+>
+  <div
+    class="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_120%,var(--accent-soft),transparent_60%)]"
+    aria-hidden="true"
+  >
+  </div>
+  <ol class="relative flex items-center px-4 sm:px-6" aria-hidden="true">
+    {
+      nodes.map((n, i) => (
+        <li class="flex items-center">
+          {i > 0 && (
+            <span class="art-wire relative h-px w-3 bg-line-strong sm:w-6 md:w-8">
+              <span class="art-track absolute inset-0">
+                <span class="absolute top-1/2 left-0 size-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent" />
+              </span>
+            </span>
+          )}
+          <span
+            class:list={[
+              'flex size-9 items-center justify-center rounded-lg border transition-transform duration-300 sm:size-11 sm:rounded-xl md:size-12',
+              n.kind === 'ai'
+                ? 'border-accent/60 bg-accent text-on-accent shadow-[0_0_24px_-4px_var(--accent)]'
+                : n.kind === 'human'
+                  ? 'border-line-strong bg-surface text-accent-text'
+                  : 'border-line-strong bg-surface text-fg',
+            ]}
+          >
+            <Icon name={n.kind} size={18} />
+          </span>
+        </li>
+      ))
+    }
+  </ol>
+</div>
+
+<style>
+  .art-track {
+    opacity: 0;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    :global(.group:hover) .art-track {
+      animation: art-travel 1.4s ease-in-out infinite;
+    }
+  }
+  @keyframes art-travel {
+    0% {
+      transform: translateX(0);
+      opacity: 0;
+    }
+    20%,
+    80% {
+      opacity: 1;
+    }
+    100% {
+      transform: translateX(100%);
+      opacity: 0;
+    }
+  }
+</style>

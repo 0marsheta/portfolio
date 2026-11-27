@@ -1,0 +1,357 @@
+---
+/**
+ * Case study page, generated for every project in src/content/projects/.
+ * Sections hide themselves when their content or assets are missing.
+ */
+import { Image } from 'astro:assets';
+import Base from '@/layouts/Base.astro';
+import { getProjects, neighbors, type Project } from '@/lib/projects';
+import { projectImage, workflowJsonAvailable } from '@/lib/assets';
+import { inline, paragraphs } from '@/lib/format';
+import { workflowFolder } from '@/lib/links';
+import { withBase } from '@/lib/url';
+import Icon from '@/components/ui/Icon.astro';
+import Button from '@/components/ui/Button.astro';
+import CtaBand from '@/components/ui/CtaBand.astro';
+import ProjectArt from '@/components/project/ProjectArt.astro';
+import FlowDiagram from '@/components/project/FlowDiagram.astro';
+import WorkflowShot from '@/components/project/WorkflowShot.astro';
+import VideoEmbed from '@/components/project/VideoEmbed.astro';
+
+export async function getStaticPaths() {
+  const projects = await getProjects();
+  return projects.map((project) => ({
+    params: { slug: project.id },
+    props: { project, ...neighbors(projects, project.id) },
+  }));
+}
+
+interface Props {
+  project: Project;
+  prev?: Project;
+  next?: Project;
+}
+
+const { project, prev, next } = Astro.props;
+const { data, id } = project;
+
+const cover = projectImage(id, 'cover');
+const workflowImg = projectImage(id, 'workflow');
+const poster = projectImage(id, 'poster');
+const jsonPath = `/workflows/${id}.json`;
+const hasJson = workflowJsonAvailable(id);
+const githubHref = data.githubPublished ? (data.githubUrl ?? workflowFolder(id)) : undefined;
+
+const toc = [
+  { id: 'problem', label: 'The problem' },
+  { id: 'solution', label: 'The solution' },
+  { id: 'architecture', label: 'Architecture' },
+  { id: 'logic', label: 'Key nodes & logic' },
+  ...(data.video ? [{ id: 'demo', label: 'Demo' }] : []),
+  { id: 'results', label: 'Results' },
+  ...(hasJson || githubHref ? [{ id: 'get-workflow', label: 'Get the workflow' }] : []),
+];
+---
+
+<Base title={data.title} description={data.summary} image={`/og/${id}.png`} type="article">
+  <article>
+    <!-- ───── Header ───── -->
+    <header class="relative isolate overflow-hidden border-b border-line">
+      <div class="dot-grid absolute inset-0 -z-10 [mask-image:linear-gradient(to_bottom,black,transparent)]"></div>
+      <div class="container-x pt-10 pb-12 sm:pt-14">
+        <a href={withBase('/#work')} class="group inline-flex items-center gap-1.5 text-sm text-muted hover:text-fg">
+          <Icon name="arrow-left" size={15} class="transition-transform group-hover:-translate-x-0.5" /> All projects
+        </a>
+
+        <p class="eyebrow mt-8" data-reveal>Case study {String(data.order).padStart(2, '0')}</p>
+        {
+          data.draft && (
+            <p class="mt-3 inline-block rounded-md bg-accent px-2 py-0.5 font-mono text-xs font-semibold text-on-accent">
+              DRAFT: hidden in production
+            </p>
+          )
+        }
+        <h1
+          class="mt-3 max-w-3xl text-4xl font-semibold tracking-[-0.03em] text-balance sm:text-5xl"
+        >
+          {data.title}
+        </h1>
+        <p class="mt-5 max-w-2xl text-lg text-muted text-pretty">
+          {data.summary}
+        </p>
+
+        <dl class="mt-8 grid gap-6 sm:grid-cols-[auto_1fr] sm:gap-x-12" data-reveal style="--reveal-delay:180ms">
+          <div>
+            <dt class="font-mono text-[0.7rem] tracking-wider text-subtle uppercase">Focus</dt>
+            <dd class="mt-2 flex flex-wrap gap-1.5">
+              {data.tags.map((t) => <span class="chip">{t}</span>)}
+            </dd>
+          </div>
+          <div>
+            <dt class="font-mono text-[0.7rem] tracking-wider text-subtle uppercase">Tools used</dt>
+            <dd class="mt-2 flex flex-wrap gap-1.5">
+              {data.tools.map((t) => <span class="chip">{t}</span>)}
+            </dd>
+          </div>
+        </dl>
+
+        {
+          (hasJson || githubHref) && (
+            <div class="mt-8 flex flex-wrap gap-3">
+              {hasJson && (
+                <Button href={jsonPath} iconLeft="download" download={`${id}.json`}>
+                  Download workflow JSON
+                </Button>
+              )}
+              {githubHref && (
+                <Button href={githubHref} variant="secondary" iconLeft="github" external>
+                  View on GitHub
+                </Button>
+              )}
+            </div>
+          )
+        }
+      </div>
+    </header>
+
+    <!-- ───── Cover ───── -->
+    <div class="container-x pt-10">
+      <div class="card aspect-[16/9] overflow-hidden sm:aspect-[21/9]" data-reveal>
+        {
+          cover ? (
+            <Image
+              src={cover}
+              alt={`${data.title}: overview`}
+              widths={[640, 1024, 1600]}
+              sizes="(min-width: 1152px) 1088px, 100vw"
+              class="size-full object-cover"
+              loading="eager"
+              fetchpriority="high"
+            />
+          ) : (
+            <ProjectArt flow={data.flow} title={data.title} />
+          )
+        }
+      </div>
+    </div>
+
+    <!-- ───── Body + sidebar ───── -->
+    <div class="container-x grid gap-12 py-16 lg:grid-cols-[1fr_240px] lg:gap-16 sm:py-20">
+      <div class="min-w-0 space-y-20">
+        <!-- The problem -->
+        <section id="problem" aria-labelledby="problem-h" data-reveal>
+          <p class="eyebrow">01 · The problem</p>
+          <h2 id="problem-h" class="mt-3 text-2xl font-semibold tracking-tight sm:text-3xl">
+            What the business was struggling with
+          </h2>
+          <div class="prose-case mt-5 max-w-2xl text-lg">
+            {paragraphs(data.problem).map((p) => <p set:html={inline(p)} />)}
+          </div>
+        </section>
+
+        <!-- The solution -->
+        <section id="solution" aria-labelledby="solution-h">
+          <p class="eyebrow" data-reveal>02 · The solution</p>
+          <h2 id="solution-h" class="mt-3 text-2xl font-semibold tracking-tight sm:text-3xl" data-reveal>
+            What the system does, step by step
+          </h2>
+          <ol class="mt-8 space-y-3">
+            {
+              data.solution.map((s, i) => (
+                <li class="card flex gap-4 p-5" data-reveal style={`--reveal-delay:${i * 50}ms`}>
+                  <span class="font-mono text-sm text-accent-text">{String(i + 1).padStart(2, '0')}</span>
+                  <div>
+                    <h3 class="font-semibold">{s.title}</h3>
+                    <p class="rich mt-1 text-muted text-pretty" set:html={inline(s.detail)} />
+                  </div>
+                </li>
+              ))
+            }
+          </ol>
+        </section>
+
+        <!-- Architecture -->
+        <section id="architecture" aria-labelledby="arch-h">
+          <p class="eyebrow" data-reveal>03 · Architecture</p>
+          <h2 id="arch-h" class="mt-3 text-2xl font-semibold tracking-tight sm:text-3xl" data-reveal>
+            How the workflow fits together
+          </h2>
+          <div class="mt-8 space-y-8" data-reveal>
+            <FlowDiagram flow={data.flow} />
+            {workflowImg && <WorkflowShot src={workflowImg} alt={`n8n canvas for ${data.title}`} />}
+          </div>
+        </section>
+
+        <!-- Key nodes & logic -->
+        <section id="logic" aria-labelledby="logic-h">
+          <p class="eyebrow" data-reveal>04 · Key nodes & logic</p>
+          <h2 id="logic-h" class="mt-3 text-2xl font-semibold tracking-tight sm:text-3xl" data-reveal>
+            What makes it reliable
+          </h2>
+          <div class="mt-8 grid gap-4 sm:grid-cols-2">
+            {
+              data.logic.map((l, i) => (
+                <div class="card p-6" data-reveal style={`--reveal-delay:${i * 60}ms`}>
+                  <h3 class="font-semibold">{l.title}</h3>
+                  <p class="rich mt-2 text-sm leading-relaxed text-muted" set:html={inline(l.detail)} />
+                </div>
+              ))
+            }
+          </div>
+        </section>
+
+        <!-- Demo video (only if provided) -->
+        {
+          data.video && (
+            <section id="demo" aria-labelledby="demo-h" data-reveal>
+              <p class="eyebrow">05 · Demo</p>
+              <h2 id="demo-h" class="mt-3 text-2xl font-semibold tracking-tight sm:text-3xl">
+                See it run
+              </h2>
+              <p class="mt-3 text-muted">Screen recording with on-screen captions.</p>
+              <div class="mt-8">
+                <VideoEmbed
+                  provider={data.video.provider}
+                  id={data.video.id}
+                  title={data.video.title ?? `${data.title} demo`}
+                  slug={id}
+                  poster={poster}
+                />
+              </div>
+            </section>
+          )
+        }
+
+        <!-- Results -->
+        <section id="results" aria-labelledby="results-h" data-reveal>
+          <p class="eyebrow">{data.video ? '06' : '05'} · Results</p>
+          <h2 id="results-h" class="mt-3 text-2xl font-semibold tracking-tight sm:text-3xl">Business value</h2>
+          {
+            data.metric && (
+              <p class="mt-6 flex items-baseline gap-3">
+                <span class="text-5xl font-semibold tracking-tight text-accent-text">{data.metric.value}</span>
+                <span class="text-muted">{data.metric.label}</span>
+              </p>
+            )
+          }
+          <ul class="mt-6 space-y-3">
+            {
+              data.results.map((r) => (
+                <li class="flex gap-3">
+                  <Icon name="check" size={18} class="mt-0.5 shrink-0 text-accent-text" />
+                  <span class="rich text-pretty" set:html={inline(r)} />
+                </li>
+              ))
+            }
+          </ul>
+        </section>
+
+        <!-- Downloads (only if available) -->
+        {
+          (hasJson || githubHref) && (
+            <section id="get-workflow" aria-labelledby="get-h" class="card p-6 sm:p-8" data-reveal>
+              <h2 id="get-h" class="text-xl font-semibold tracking-tight">Get the workflow</h2>
+              <p class="mt-2 text-sm text-muted">
+                Import the JSON into n8n (Workflows → Import from file). Credentials are removed. Connect your own after
+                importing.
+              </p>
+              <div class="mt-5 flex flex-wrap gap-3">
+                {hasJson && (
+                  <Button href={jsonPath} iconLeft="download" download={`${id}.json`}>
+                    Download workflow JSON
+                  </Button>
+                )}
+                {githubHref && (
+                  <Button href={githubHref} variant="secondary" iconLeft="github" external>
+                    View on GitHub
+                  </Button>
+                )}
+              </div>
+            </section>
+          )
+        }
+
+        <CtaBand title="Need a system like this?" subject={`Project inquiry: ${data.title}`} />
+      </div>
+
+      <!-- Sidebar: table of contents -->
+      <aside class="hidden lg:block" aria-label="On this page">
+        <nav class="sticky top-24">
+          <p class="font-mono text-[0.7rem] tracking-wider text-subtle uppercase">On this page</p>
+          <ul class="mt-4 space-y-1 border-l border-line">
+            {
+              toc.map((t) => (
+                <li>
+                  <a
+                    href={`#${t.id}`}
+                    class="-ml-px block border-l border-transparent py-1.5 pl-4 text-sm text-muted transition-colors hover:border-fg/40 hover:text-fg [&.is-active]:border-accent [&.is-active]:text-fg"
+                    data-toc-link
+                  >
+                    {t.label}
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
+        </nav>
+      </aside>
+    </div>
+
+    <!-- ───── Prev / next ───── -->
+    {
+      prev && next && (
+        <nav aria-label="More case studies" class="border-t border-line">
+          <div class="container-x grid gap-4 py-10 sm:grid-cols-2">
+            <a
+              href={withBase(`/projects/${prev.id}`)}
+              class="card group p-6 transition-colors hover:border-line-strong"
+              rel="prev"
+            >
+              <span class="inline-flex items-center gap-1.5 font-mono text-xs text-subtle">
+                <Icon name="arrow-left" size={13} /> Previous
+              </span>
+              <span class="mt-2 block text-lg font-semibold tracking-tight group-hover:text-accent-text">
+                {prev.data.title}
+              </span>
+            </a>
+            <a
+              href={withBase(`/projects/${next.id}`)}
+              class="card group p-6 text-right transition-colors hover:border-line-strong"
+              rel="next"
+            >
+              <span class="inline-flex items-center gap-1.5 font-mono text-xs text-subtle">
+                Next <Icon name="arrow-right" size={13} />
+              </span>
+              <span class="mt-2 block text-lg font-semibold tracking-tight group-hover:text-accent-text">
+                {next.data.title}
+              </span>
+            </a>
+          </div>
+        </nav>
+      )
+    }
+  </article>
+</Base>
+
+<script>
+  // Highlight the current section in the sidebar table of contents.
+  const links = [...document.querySelectorAll<HTMLAnchorElement>('[data-toc-link]')];
+  if (links.length && 'IntersectionObserver' in window) {
+    const byId = new Map(links.map((a) => [a.hash.slice(1), a]));
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          if (e.isIntersecting) {
+            links.forEach((l) => l.classList.remove('is-active'));
+            byId.get(e.target.id)?.classList.add('is-active');
+          }
+        }
+      },
+      { rootMargin: '-30% 0px -60% 0px' },
+    );
+    byId.forEach((_, id) => {
+      const el = document.getElementById(id);
+      if (el) io.observe(el);
+    });
+  }
+</script>

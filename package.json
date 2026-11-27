@@ -1,0 +1,35 @@
+{
+  "name": "omar-sheta-portfolio",
+  "type": "module",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "astro dev",
+    "start": "astro dev",
+    "check": "astro check",
+    "check:workflows": "node scripts/sanitize-workflows.mjs public/workflows",
+    "prebuild": "npm run check:workflows",
+    "build": "astro check && astro build",
+    "preview": "astro preview",
+    "check:links": "node scripts/check-links.mjs",
+    "verify": "npm run build && npm run check:links",
+    "icons": "node scripts/generate-icons.mjs"
+  },
+  "dependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@astrojs/sitemap": "^3.7.6",
+    "@fontsource-variable/geist": "^5.3.0",
+    "@fontsource-variable/geist-mono": "^5.3.0",
+    "@tailwindcss/vite": "^4.3.5",
+    "astro": "^7.4.13",
+    "sharp": "^0.35.5",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^6.0.3"
+  },
+  "devDependencies": {
+    "@fontsource/geist": "^5.3.0",
+    "@fontsource/geist-mono": "^5.3.0",
+    "satori": "^0.63.2",
+    "simple-icons": "^16.38.1"
+  }
+}

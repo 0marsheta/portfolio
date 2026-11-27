@@ -1,0 +1,72 @@
+---
+/**
+ * Button / link-button.
+ * variant: primary (coral) | secondary (outlined) | ghost (text only)
+ */
+import Icon from './Icon.astro';
+import type { IconName } from '@/lib/icons';
+import { withBase } from '@/lib/url';
+
+interface Props {
+  href: string;
+  variant?: 'primary' | 'secondary' | 'ghost';
+  size?: 'sm' | 'md' | 'lg';
+  icon?: IconName;
+  iconLeft?: IconName;
+  external?: boolean;
+  download?: boolean | string;
+  class?: string;
+  ariaLabel?: string;
+}
+
+const {
+  href,
+  variant = 'primary',
+  size = 'md',
+  icon,
+  iconLeft,
+  external = false,
+  download,
+  class: className,
+  ariaLabel,
+} = Astro.props;
+
+const base =
+  'group inline-flex items-center justify-center gap-2 rounded-full font-medium whitespace-nowrap transition-[background-color,border-color,color,transform,box-shadow] duration-200 active:scale-[0.98]';
+
+const variants = {
+  primary:
+    'bg-accent text-on-accent hover:shadow-[0_0_0_4px_var(--accent-soft),0_8px_24px_-8px_var(--accent)] hover:brightness-105',
+  secondary: 'border border-line-strong bg-surface text-fg hover:border-fg/30 hover:bg-surface-2',
+  ghost: 'text-muted hover:text-fg',
+};
+
+const sizes = {
+  sm: 'h-9 px-4 text-sm',
+  md: 'h-11 px-5 text-sm',
+  lg: 'h-12 px-6 text-[0.95rem]',
+};
+
+const finalHref = external || download ? href : withBase(href);
+---
+
+<a
+  href={download ? withBase(href) : finalHref}
+  class:list={[base, variants[variant], sizes[size], className]}
+  target={external ? '_blank' : undefined}
+  rel={external ? 'noopener noreferrer' : undefined}
+  download={download}
+  aria-label={ariaLabel}
+>
+  {iconLeft && <Icon name={iconLeft} size={16} />}
+  <slot />
+  {
+    icon && (
+      <Icon
+        name={icon}
+        size={16}
+        class="transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transition-none"
+      />
+    )
+  }
+</a>

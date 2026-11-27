@@ -1,0 +1,17 @@
+---
+/** Brand mark: two connected nodes, a nod to workflow automation. */
+interface Props {
+  size?: number;
+}
+const { size = 28 } = Astro.props;
+---
+
+<svg width={size} height={size} viewBox="0 0 32 32" fill="none" aria-hidden="true">
+  <rect x="0.5" y="0.5" width="31" height="31" rx="9" class="fill-surface-2 stroke-line-strong" />
+  <path d="M11 16h4.5c2 0 2.5-5 5.5-5" stroke="var(--accent)" stroke-width="1.8" stroke-linecap="round"></path>
+  <path d="M15.5 16c2 0 2.5 5 5.5 5" stroke="var(--accent)" stroke-width="1.8" stroke-linecap="round" opacity="0.55"
+  ></path>
+  <circle cx="9" cy="16" r="3" fill="var(--fg)"></circle>
+  <circle cx="22.5" cy="11" r="2.5" fill="var(--accent)"></circle>
+  <circle cx="22.5" cy="21" r="2.5" fill="var(--fg)" opacity="0.55"></circle>
+</svg>

@@ -1,0 +1,101 @@
+---
+/**
+ * Clean, readable diagram of the workflow, generated from `flow` in the
+ * project's Markdown file. Vertical pipeline on all screen sizes
+ * (readable on phones), styled like n8n nodes.
+ */
+import Icon from '@/components/ui/Icon.astro';
+import type { Project } from '@/lib/projects';
+
+interface Props {
+  flow: Project['data']['flow'];
+}
+const { flow } = Astro.props;
+
+const kindLabel = {
+  trigger: 'Trigger',
+  ai: 'AI step',
+  logic: 'Logic',
+  action: 'Action',
+  output: 'Output',
+  human: 'Human review',
+} as const;
+---
+
+<figure class="card dot-grid relative overflow-hidden p-5 sm:p-8">
+  <ol class="relative mx-auto max-w-xl">
+    {
+      flow.map((n, i) => (
+        <li class="flow-step relative flex gap-4 pb-6 last:pb-0" style={`--i:${i}`}>
+          {i < flow.length - 1 && (
+            <span class="absolute top-12 bottom-0 left-[1.375rem] w-px bg-line-strong" aria-hidden="true">
+              <span class="flow-track absolute inset-0">
+                <span class="absolute top-0 left-1/2 size-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent" />
+              </span>
+            </span>
+          )}
+          <span
+            class:list={[
+              'relative z-10 flex size-11 shrink-0 items-center justify-center rounded-xl border',
+              n.kind === 'ai'
+                ? 'border-accent/60 bg-accent text-on-accent shadow-[0_0_24px_-6px_var(--accent)]'
+                : n.kind === 'human'
+                  ? 'border-line-strong bg-surface text-accent-text'
+                  : 'border-line-strong bg-surface text-fg',
+            ]}
+            aria-hidden="true"
+          >
+            <Icon name={n.kind} size={18} />
+          </span>
+          <div class="flex min-w-0 flex-1 flex-col justify-center rounded-xl border border-line bg-surface px-4 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+            <span class="font-medium">{n.label}</span>
+            <span class="flex flex-wrap items-center gap-2">
+              {n.node && <span class="font-mono text-xs text-subtle">{n.node}</span>}
+              <span class="sr-only">({kindLabel[n.kind]})</span>
+            </span>
+          </div>
+        </li>
+      ))
+    }
+  </ol>
+  <figcaption class="mt-6 flex flex-wrap justify-center gap-x-5 gap-y-2 text-xs text-subtle">
+    <span class="inline-flex items-center gap-1.5"
+      ><span class="size-2.5 rounded-sm bg-accent"></span> AI step</span
+    >
+    <span class="inline-flex items-center gap-1.5"
+      ><span class="size-2.5 rounded-sm border border-line-strong bg-surface"></span> n8n node</span
+    >
+    <span class="inline-flex items-center gap-1.5 text-accent-text"
+      ><Icon name="human" size={12} /> <span class="text-subtle">Human in the loop</span></span
+    >
+  </figcaption>
+</figure>
+
+<style>
+  /* The track is as tall as the wire; moving it by 100% of its own height
+     carries the dot from top to bottom using transform only (GPU-friendly). */
+  .flow-track {
+    opacity: 0;
+    will-change: transform, opacity;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .flow-track {
+      animation: flow-down 2.4s ease-in-out infinite;
+      animation-delay: calc(var(--i) * 0.4s);
+    }
+  }
+  @keyframes flow-down {
+    0% {
+      transform: translateY(0);
+      opacity: 0;
+    }
+    15%,
+    80% {
+      opacity: 1;
+    }
+    100% {
+      transform: translateY(100%);
+      opacity: 0;
+    }
+  }
+</style>

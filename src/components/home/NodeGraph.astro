@@ -1,0 +1,174 @@
+---
+/**
+ * Hero visual: a stylized n8n-like workflow (pure SVG + CSS).
+ * Pulses travel along the connections. No JavaScript.
+ * Animation is disabled for users with prefers-reduced-motion.
+ */
+import { iconPaths, type IconName } from '@/lib/icons';
+
+type N = { x: number; y: number; w: number; h: number; label: string; sub: string; icon: IconName; hot?: boolean };
+
+const H = 58;
+const inputs: N[] = [
+  { x: 8, y: 34, w: 138, h: H, label: 'Web form', sub: 'Webhook', icon: 'trigger' },
+  { x: 8, y: 146, w: 138, h: H, label: 'WhatsApp', sub: 'Trigger', icon: 'chat' },
+  { x: 8, y: 258, w: 138, h: H, label: 'Email', sub: 'Gmail Trigger', icon: 'mail' },
+];
+const agent: N = { x: 200, y: 136, w: 148, h: 78, label: 'AI Agent', sub: 'Qualify & score', icon: 'ai', hot: true };
+const outputs: N[] = [
+  { x: 402, y: 34, w: 138, h: H, label: 'Update CRM', sub: 'HTTP Request', icon: 'action' },
+  { x: 402, y: 146, w: 138, h: H, label: 'Auto-reply', sub: 'WhatsApp', icon: 'output' },
+  { x: 402, y: 258, w: 138, h: H, label: 'Nurture', sub: 'Wait · Gmail', icon: 'logic' },
+];
+const subs = [
+  { cx: 226, label: 'Model' },
+  { cx: 274, label: 'Memory' },
+  { cx: 322, label: 'Tools' },
+];
+
+const ay = agent.y + agent.h / 2;
+const curve = (x1: number, y1: number, x2: number, y2: number) => {
+  const dx = (x2 - x1) * 0.55;
+  return `M${x1},${y1} C${x1 + dx},${y1} ${x2 - dx},${y2} ${x2},${y2}`;
+};
+const edgesIn = inputs.map((n) => curve(n.x + n.w, n.y + n.h / 2, agent.x, ay));
+const edgesOut = outputs.map((n) => curve(agent.x + agent.w, ay, n.x, n.y + n.h / 2));
+const nodes = [...inputs, agent, ...outputs];
+---
+
+<div class="node-graph relative" aria-hidden="true">
+  <svg viewBox="0 0 548 400" class="h-auto w-full overflow-visible" role="presentation">
+    <defs>
+      <radialGradient id="ng-glow" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="var(--accent)" stop-opacity="0.35"></stop>
+        <stop offset="100%" stop-color="var(--accent)" stop-opacity="0"></stop>
+      </radialGradient>
+    </defs>
+
+    <ellipse cx={agent.x + agent.w / 2} cy={ay} rx="150" ry="110" fill="url(#ng-glow)"></ellipse>
+
+    <!-- connections -->
+    {
+      [...edgesIn, ...edgesOut].map((d) => (
+        <path d={d} fill="none" stroke="var(--line-strong)" stroke-width="1.5" />
+      ))
+    }
+    {
+      [...edgesIn, ...edgesOut].map((d, i) => (
+        <path
+          d={d}
+          fill="none"
+          stroke="var(--accent)"
+          stroke-width="2"
+          stroke-linecap="round"
+          pathLength="100"
+          class="ng-pulse"
+          style={`animation-delay:${(i < 3 ? i * 0.45 : 1.3 + (i - 3) * 0.45).toFixed(2)}s`}
+        />
+      ))
+    }
+
+    <!-- agent sub-connections (model / memory / tools) -->
+    {
+      subs.map((s) => (
+        <g>
+          <path
+            d={`M${s.cx},${agent.y + agent.h} L${s.cx},350`}
+            stroke="var(--line-strong)"
+            stroke-width="1.25"
+            stroke-dasharray="3 4"
+          />
+          <circle cx={s.cx} cy="364" r="14" fill="var(--surface)" stroke="var(--line-strong)" />
+          <circle cx={s.cx} cy="364" r="3" fill="var(--subtle)" />
+          <text x={s.cx} y="394" text-anchor="middle" class="ng-sub">
+            {s.label}
+          </text>
+        </g>
+      ))
+    }
+
+    <!-- nodes -->
+    {
+      nodes.map((n) => (
+        <g>
+          <rect
+            x={n.x}
+            y={n.y}
+            width={n.w}
+            height={n.h}
+            rx="13"
+            fill="var(--surface)"
+            stroke={n.hot ? 'var(--accent)' : 'var(--line-strong)'}
+            stroke-width={n.hot ? 1.5 : 1}
+          />
+          <rect
+            x={n.x + 12}
+            y={n.y + n.h / 2 - 15}
+            width="30"
+            height="30"
+            rx="8"
+            fill={n.hot ? 'var(--accent)' : 'var(--surface-2)'}
+          />
+          <g
+            transform={`translate(${n.x + 18} ${n.y + n.h / 2 - 9}) scale(0.75)`}
+            fill="none"
+            stroke={n.hot ? 'var(--on-accent)' : 'var(--fg)'}
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            set:html={iconPaths[n.icon]}
+          />
+          <text x={n.x + 52} y={n.y + n.h / 2 - 2} class="ng-label">
+            {n.label}
+          </text>
+          <text x={n.x + 52} y={n.y + n.h / 2 + 14} class="ng-sub">
+            {n.sub}
+          </text>
+          {/* ports */}
+          {n !== agent && n.x < 100 && <circle cx={n.x + n.w} cy={n.y + n.h / 2} r="3.5" fill="var(--subtle)" />}
+          {n !== agent && n.x > 300 && <circle cx={n.x} cy={n.y + n.h / 2} r="3.5" fill="var(--subtle)" />}
+        </g>
+      ))
+    }
+    <circle cx={agent.x} cy={ay} r="4" fill="var(--accent)"></circle>
+    <circle cx={agent.x + agent.w} cy={ay} r="4" fill="var(--accent)"></circle>
+  </svg>
+</div>
+
+<style>
+  .ng-label {
+    font: 600 13px var(--font-sans);
+    fill: var(--fg);
+  }
+  .ng-sub {
+    font: 400 10.5px var(--font-mono);
+    fill: var(--subtle);
+  }
+  .ng-pulse {
+    stroke-dasharray: 10 90;
+    stroke-dashoffset: 100;
+    opacity: 0;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .ng-pulse {
+      animation: ng-flow 3.2s cubic-bezier(0.45, 0, 0.35, 1) infinite;
+    }
+  }
+  @keyframes ng-flow {
+    0% {
+      stroke-dashoffset: 100;
+      opacity: 0;
+    }
+    8% {
+      opacity: 1;
+    }
+    45% {
+      opacity: 1;
+    }
+    55%,
+    100% {
+      stroke-dashoffset: 0;
+      opacity: 0;
+    }
+  }
+</style>

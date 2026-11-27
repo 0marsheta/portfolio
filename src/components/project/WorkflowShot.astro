@@ -1,0 +1,103 @@
+---
+/**
+ * Zoomable screenshot of the full n8n canvas.
+ * Click to open a native <dialog> lightbox. Inside, click the image or the
+ * "Actual size" button to switch between fit-to-screen and 100% (pan by scrolling).
+ * Only rendered when src/assets/projects/<slug>/workflow.(png|jpg|webp) exists.
+ */
+import { Image, getImage } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+import Icon from '@/components/ui/Icon.astro';
+
+interface Props {
+  src: ImageMetadata;
+  alt: string;
+}
+const { src, alt } = Astro.props;
+const full = await getImage({ src, format: 'webp', width: Math.min(src.width, 3200), quality: 85 });
+---
+
+<figure>
+  <button
+    type="button"
+    class="card group relative block w-full cursor-zoom-in overflow-hidden"
+    data-lightbox-open
+    aria-haspopup="dialog"
+  >
+    <Image
+      src={src}
+      alt={alt}
+      widths={[640, 960, 1400]}
+      sizes="(min-width: 1024px) 760px, 100vw"
+      class="w-full transition-transform duration-500 group-hover:scale-[1.01]"
+      loading="lazy"
+    />
+    <span
+      class="absolute right-3 bottom-3 inline-flex items-center gap-1.5 rounded-full border border-line-strong bg-bg/80 px-3 py-1.5 text-xs backdrop-blur"
+    >
+      <Icon name="expand" size={13} /> Click to zoom
+    </span>
+  </button>
+  <figcaption class="mt-3 text-sm text-subtle">Full n8n workflow canvas.</figcaption>
+
+  <dialog
+    class="lightbox m-0 h-dvh max-h-none w-screen max-w-none bg-transparent p-0 backdrop:bg-black/85 backdrop:backdrop-blur-sm"
+    aria-label="Workflow screenshot"
+    data-lightbox
+  >
+    <div class="flex h-full flex-col">
+      <div class="flex items-center justify-end gap-2 p-3">
+        <button
+          type="button"
+          class="rounded-full border border-white/20 bg-black/60 px-3 py-1.5 text-xs text-white"
+          data-lightbox-zoom
+          aria-pressed="false">Actual size</button
+        >
+        <button
+          type="button"
+          class="inline-flex size-9 items-center justify-center rounded-full border border-white/20 bg-black/60 text-white"
+          data-lightbox-close
+          aria-label="Close"><Icon name="close" size={16} /></button
+        >
+      </div>
+      <div class="flex-1 overflow-auto" data-lightbox-scroller>
+        <img
+          src={full.src}
+          width={full.attributes.width}
+          height={full.attributes.height}
+          alt={alt}
+          loading="lazy"
+          decoding="async"
+          class="mx-auto block h-auto max-h-full w-auto max-w-full cursor-zoom-in object-contain [&.is-zoomed]:max-h-none [&.is-zoomed]:max-w-none [&.is-zoomed]:cursor-zoom-out"
+          data-lightbox-img
+        />
+      </div>
+    </div>
+  </dialog>
+</figure>
+
+<script>
+  document.querySelectorAll('figure').forEach((fig) => {
+    const open = fig.querySelector<HTMLButtonElement>('[data-lightbox-open]');
+    const dialog = fig.querySelector<HTMLDialogElement>('[data-lightbox]');
+    if (!open || !dialog) return;
+    const img = dialog.querySelector<HTMLImageElement>('[data-lightbox-img]')!;
+    const zoomBtn = dialog.querySelector<HTMLButtonElement>('[data-lightbox-zoom]')!;
+    const setZoom = (z: boolean) => {
+      img.classList.toggle('is-zoomed', z);
+      zoomBtn.setAttribute('aria-pressed', String(z));
+      zoomBtn.textContent = z ? 'Fit to screen' : 'Actual size';
+    };
+    open.addEventListener('click', () => {
+      setZoom(false);
+      dialog.showModal();
+    });
+    dialog.querySelector('[data-lightbox-close]')?.addEventListener('click', () => dialog.close());
+    zoomBtn.addEventListener('click', () => setZoom(!img.classList.contains('is-zoomed')));
+    img.addEventListener('click', () => setZoom(!img.classList.contains('is-zoomed')));
+    // close when clicking the dark area outside the image
+    dialog.querySelector('[data-lightbox-scroller]')?.addEventListener('click', (e) => {
+      if (e.target === e.currentTarget) dialog.close();
+    });
+  });
+</script>

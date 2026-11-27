@@ -1,0 +1,37 @@
+---
+/**
+ * Monochrome strip of tools. Logos come from simple-icons (CC0) and are
+ * inlined at build time, so no extra requests and no JS.
+ * Edit the list in src/config/site.ts → `tools`.
+ */
+import * as icons from 'simple-icons';
+import { tools } from '@/config/site';
+
+type SI = { path: string; title: string };
+const lookup = icons as unknown as Record<string, SI | undefined>;
+---
+
+<section aria-label="Tools I work with" class="border-y border-line bg-surface/40">
+  <div class="container-x flex flex-col gap-5 py-8 lg:flex-row lg:items-center lg:gap-10">
+    <p class="shrink-0 font-mono text-xs tracking-wider text-subtle uppercase">Tools I build with</p>
+    <ul class="flex flex-wrap items-center gap-x-7 gap-y-4">
+      {
+        tools.map((t) => {
+          const icon = t.icon ? lookup[t.icon] : undefined;
+          return (
+            <li class="flex items-center gap-2 text-muted transition-colors hover:text-fg">
+              {icon ? (
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+                  <path d={icon.path} />
+                </svg>
+              ) : (
+                <span class="inline-block size-[18px] rounded-full border-[1.5px] border-current" aria-hidden="true" />
+              )}
+              <span class="text-sm font-medium">{t.name}</span>
+            </li>
+          );
+        })
+      }
+    </ul>
+  </div>
+</section>

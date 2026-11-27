@@ -1,0 +1,86 @@
+---
+/**
+ * Demo video (screen recording with on-screen captions, no voiceover).
+ * - youtube / loom: a lightweight "facade" (poster + play button). The real
+ *   player only loads when clicked, which keeps the page fast.
+ * - mp4: native <video> with preload="none" and a poster.
+ * Only rendered when `video` is set in the project's Markdown file.
+ */
+import { getImage } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+import Icon from '@/components/ui/Icon.astro';
+import { withBase } from '@/lib/url';
+import { publicFileExists } from '@/lib/assets';
+
+interface Props {
+  provider: 'youtube' | 'loom' | 'mp4';
+  id: string;
+  title: string;
+  slug: string;
+  poster?: ImageMetadata;
+}
+const { provider, id, title, slug, poster } = Astro.props;
+
+const posterImg = poster ? await getImage({ src: poster, width: 1280, format: 'webp' }) : undefined;
+
+const embedUrl =
+  provider === 'youtube'
+    ? `https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?autoplay=1&rel=0&modestbranding=1`
+    : provider === 'loom'
+      ? `https://www.loom.com/embed/${encodeURIComponent(id)}?autoplay=1&hide_owner=true&hide_share=true`
+      : '';
+
+const captions = `/videos/${slug}.vtt`;
+const hasCaptions = provider === 'mp4' && publicFileExists(captions);
+---
+
+<div class="card relative aspect-video overflow-hidden bg-black">
+  {
+    provider === 'mp4' ? (
+      <video
+        class="size-full"
+        controls
+        preload="none"
+        playsinline
+        poster={posterImg?.src}
+        aria-label={title}
+      >
+        <source src={withBase(`/videos/${id}`)} type="video/mp4" />
+        {hasCaptions && <track kind="captions" src={withBase(captions)} srclang="en" label="English" default />}
+      </video>
+    ) : (
+      <button
+        type="button"
+        class="group absolute inset-0 flex size-full items-center justify-center"
+        data-video-facade
+        data-src={embedUrl}
+        data-title={title}
+        aria-label={`Play video: ${title}`}
+      >
+        {posterImg ? (
+          <img src={posterImg.src} alt="" class="absolute inset-0 size-full object-cover opacity-80" loading="lazy" decoding="async" />
+        ) : (
+          <span class="dot-grid absolute inset-0 bg-surface-2" />
+        )}
+        <span class="relative flex size-16 items-center justify-center rounded-full bg-accent text-on-accent shadow-[0_0_0_8px_var(--accent-soft)] transition-transform group-hover:scale-105">
+          <Icon name="play" size={24} />
+        </span>
+      </button>
+    )
+  }
+</div>
+
+<script>
+  document.querySelectorAll<HTMLButtonElement>('[data-video-facade]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const iframe = document.createElement('iframe');
+      iframe.src = btn.dataset.src!;
+      iframe.title = btn.dataset.title ?? 'Demo video';
+      iframe.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+      iframe.allowFullscreen = true;
+      iframe.className = 'absolute inset-0 size-full border-0';
+      btn.replaceWith(iframe);
+      iframe.focus();
+    });
+  });
+</script>

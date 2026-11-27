@@ -1,0 +1,99 @@
+---
+/**
+ * Project card for the home page.
+ * `featured` renders the wide horizontal layout used for the first project.
+ */
+import { Image } from 'astro:assets';
+import type { Project } from '@/lib/projects';
+import { projectImage } from '@/lib/assets';
+import { withBase } from '@/lib/url';
+import Icon from '@/components/ui/Icon.astro';
+import ProjectArt from './ProjectArt.astro';
+
+interface Props {
+  project: Project;
+  featured?: boolean;
+  index: number;
+}
+
+const { project, featured = false, index } = Astro.props;
+const { data, id } = project;
+const cover = projectImage(id, 'cover');
+const href = withBase(`/projects/${id}`);
+---
+
+<article
+  class:list={[
+    'group card relative flex flex-col overflow-hidden transition-[border-color,transform] duration-300 hover:border-line-strong motion-safe:hover:-translate-y-0.5',
+    featured && 'lg:flex-row',
+  ]}
+  data-reveal
+  style={`--reveal-delay:${index * 80}ms`}
+>
+  <div
+    class:list={[
+      'relative aspect-[16/10] overflow-hidden border-b border-line',
+      featured && 'lg:aspect-auto lg:w-[55%] lg:border-r lg:border-b-0',
+    ]}
+  >
+    {
+      cover ? (
+        <Image
+          src={cover}
+          alt={`Screenshot of ${data.title}`}
+          widths={[480, 800, 1200]}
+          sizes={featured ? '(min-width: 1024px) 620px, 100vw' : '(min-width: 1024px) 560px, 100vw'}
+          class="size-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
+          loading={index === 0 ? 'eager' : 'lazy'}
+        />
+      ) : (
+        <ProjectArt flow={data.flow} title={data.title} />
+      )
+    }
+    {
+      data.draft && (
+        <span class="absolute top-3 left-3 rounded-md bg-accent px-2 py-0.5 font-mono text-[0.7rem] font-semibold text-on-accent">
+          DRAFT · dev only
+        </span>
+      )
+    }
+  </div>
+
+  <div class:list={['flex flex-1 flex-col p-6 sm:p-7', featured && 'lg:justify-center lg:p-10']}>
+    <p class="font-mono text-xs text-subtle">{String(data.order).padStart(2, '0')} / Case study</p>
+    <h3 class:list={['mt-2 font-semibold tracking-tight', featured ? 'text-2xl sm:text-3xl' : 'text-xl']}>
+      <a href={href} class="after:absolute after:inset-0 after:content-['']">
+        {data.title}
+      </a>
+    </h3>
+    <p class="mt-3 text-muted text-pretty">{data.summary}</p>
+
+    <div class="mt-5 rounded-xl border border-line bg-surface-2/60 p-4">
+      {
+        data.metric ? (
+          <p class="flex items-baseline gap-2">
+            <span class="text-2xl font-semibold text-accent-text">{data.metric.value}</span>
+            <span class="text-sm text-muted">{data.metric.label}</span>
+          </p>
+        ) : (
+          <p class="flex gap-2.5 text-sm">
+            <Icon name="check" size={16} class="mt-0.5 shrink-0 text-accent-text" />
+            <span>{data.impact}</span>
+          </p>
+        )
+      }
+    </div>
+
+    <ul class="mt-5 flex flex-wrap gap-1.5" aria-label="Tags">
+      {data.tags.map((t) => <li class="chip">{t}</li>)}
+    </ul>
+
+    <p
+      class="mt-6 inline-flex items-center gap-1.5 text-sm font-medium text-fg transition-colors group-hover:text-accent-text"
+      aria-hidden="true"
+    >
+      Read case study
+      <Icon name="arrow-right" size={15} class="transition-transform group-hover:translate-x-0.5" />
+    </p>
+  </div>
+</article>

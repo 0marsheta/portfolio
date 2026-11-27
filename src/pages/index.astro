@@ -1,0 +1,28 @@
+---
+/**
+ * Home page. Section order matches the site brief:
+ * Hero → Tools → Work → CTA → Services → Process → About → Contact
+ */
+import Base from '@/layouts/Base.astro';
+import Hero from '@/components/home/Hero.astro';
+import TrustStrip from '@/components/home/TrustStrip.astro';
+import Work from '@/components/home/Work.astro';
+import Services from '@/components/home/Services.astro';
+import Process from '@/components/home/Process.astro';
+import About from '@/components/home/About.astro';
+import Contact from '@/components/home/Contact.astro';
+import CtaBand from '@/components/ui/CtaBand.astro';
+---
+
+<Base>
+  <Hero />
+  <TrustStrip />
+  <Work />
+  <div class="container-x -mt-8 pb-20 sm:pb-28">
+    <CtaBand />
+  </div>
+  <Services />
+  <Process />
+  <About />
+  <Contact />
+</Base>

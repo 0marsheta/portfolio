@@ -1,0 +1,173 @@
+/* ============================================================
+   DESIGN SYSTEM
+   ------------------------------------------------------------
+   All colors are CSS variables, switched by [data-theme] on <html>.
+   Tailwind utilities (bg-bg, text-muted, border-line, text-accent…)
+   map to these variables via @theme inline below.
+
+   Accent: warm coral. It nods to n8n without copying its pink, and
+   stands apart from the violet that most AI sites use.
+     #FF6A4D  accent surfaces (buttons, glows): used with dark text
+     #FF7A5E  accent as text on dark   (7.7:1 contrast)
+     #C2401F  accent as text on light  (4.9:1 contrast)
+   ============================================================ */
+
+@import 'tailwindcss';
+
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+:root,
+[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #0b0b0d;
+  --surface: #121215;
+  --surface-2: #18181c;
+  --line: rgb(255 255 255 / 0.08);
+  --line-strong: rgb(255 255 255 / 0.14);
+  --fg: #ededef;
+  --muted: #a1a1aa;
+  --subtle: #8b8b94;
+  --accent: #ff6a4d;
+  --accent-text: #ff7a5e;
+  --on-accent: #1a0b07;
+  --accent-soft: rgb(255 106 77 / 0.12);
+  --grid-dot: rgb(255 255 255 / 0.06);
+  --shadow-card: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 20px 40px -24px rgb(0 0 0 / 0.6);
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+  --bg: #fafaf9;
+  --surface: #ffffff;
+  --surface-2: #f3f3f1;
+  --line: rgb(10 10 12 / 0.09);
+  --line-strong: rgb(10 10 12 / 0.16);
+  --fg: #0b0b0d;
+  --muted: #52525b;
+  --subtle: #63636b;
+  --accent: #ff6a4d;
+  --accent-text: #c2401f;
+  --on-accent: #1a0b07;
+  --accent-soft: rgb(255 106 77 / 0.12);
+  --grid-dot: rgb(10 10 12 / 0.07);
+  --shadow-card: 0 1px 2px rgb(10 10 12 / 0.04), 0 16px 32px -20px rgb(10 10 12 / 0.18);
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-subtle: var(--subtle);
+  --color-accent: var(--accent);
+  --color-accent-text: var(--accent-text);
+  --color-on-accent: var(--on-accent);
+  --color-accent-soft: var(--accent-soft);
+
+  --font-sans: 'Geist Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'Geist Mono Variable', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+
+  --shadow-card: var(--shadow-card);
+}
+
+@layer base {
+  html {
+    overflow-x: clip;
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+    scroll-padding-top: 5rem;
+  }
+  body {
+    @apply bg-bg text-fg font-sans antialiased;
+    font-feature-settings: 'ss01', 'cv11';
+  }
+  ::selection {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+    border-radius: 6px;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+}
+
+@layer components {
+  /* Page width container */
+  .container-x {
+    @apply mx-auto w-full max-w-6xl px-5 sm:px-8;
+  }
+
+  /* Small uppercase label above section titles */
+  .eyebrow {
+    @apply font-mono text-xs tracking-[0.14em] text-accent-text uppercase;
+  }
+
+  .section-title {
+    @apply text-3xl font-semibold tracking-tight text-balance sm:text-4xl;
+  }
+
+  .section-lead {
+    @apply mt-4 max-w-2xl text-base text-muted text-pretty sm:text-lg;
+  }
+
+  /* Card surface */
+  .card {
+    @apply rounded-2xl border border-line bg-surface;
+    box-shadow: var(--shadow-card);
+  }
+
+  /* Mono tag chip */
+  .chip {
+    @apply inline-flex items-center rounded-md border border-line bg-surface-2 px-2 py-0.5 font-mono text-[0.72rem] text-muted;
+  }
+
+  /* Dot grid background */
+  .dot-grid {
+    background-image: radial-gradient(var(--grid-dot) 1px, transparent 1px);
+    background-size: 22px 22px;
+  }
+
+  /* Prose for case study text */
+  .prose-case p {
+    @apply text-muted leading-relaxed;
+  }
+  .prose-case p + p {
+    @apply mt-4;
+  }
+  .prose-case code,
+  .rich code {
+    @apply rounded border border-line bg-surface-2 px-1.5 py-0.5 font-mono text-[0.85em] text-fg;
+  }
+  .rich strong {
+    @apply font-semibold text-fg;
+  }
+}
+
+/* ------------------------------------------------------------
+   Scroll reveal. Elements with [data-reveal] fade/slide in.
+   Only active when JS is running (html.js) and motion is allowed,
+   so content is never hidden for no-JS or reduced-motion users.
+   ------------------------------------------------------------ */
+@media (prefers-reduced-motion: no-preference) {
+  html.js [data-reveal] {
+    opacity: 0;
+    transform: translateY(14px);
+    transition:
+      opacity 0.7s cubic-bezier(0.2, 0.7, 0.2, 1),
+      transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
+    transition-delay: var(--reveal-delay, 0ms);
+  }
+  html.js [data-reveal].is-visible {
+    opacity: 1;
+    transform: none;
+  }
+}

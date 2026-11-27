@@ -1,0 +1,65 @@
+---
+/**
+ * All <head> SEO tags: title, description, canonical, Open Graph,
+ * Twitter card and Person JSON-LD.
+ */
+import { site } from '@/config/site';
+import { absoluteUrl } from '@/lib/url';
+import { githubProfile } from '@/lib/links';
+
+interface Props {
+  title?: string;
+  description?: string;
+  /** Path to the OG image, relative to the site root (e.g. /og/default.png) */
+  image?: string;
+  type?: 'website' | 'article';
+  noindex?: boolean;
+}
+
+const {
+  title,
+  description = site.description,
+  image = '/og/default.png',
+  type = 'website',
+  noindex = false,
+} = Astro.props;
+
+const fullTitle = title ? `${title} · ${site.name}` : `${site.name}: ${site.role}`;
+const canonical = new URL(Astro.url.pathname, Astro.site).toString();
+const ogImage = absoluteUrl(image, Astro.site);
+
+const personLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Person',
+  name: site.name,
+  jobTitle: site.role,
+  url: absoluteUrl('/', Astro.site),
+  email: `mailto:${site.email}`,
+  sameAs: [site.linkedin, githubProfile, site.upwork].filter(Boolean),
+  knowsAbout: ['n8n', 'Workflow automation', 'AI agents', 'OpenAI API', 'Claude API', 'REST APIs'],
+  alumniOf: { '@type': 'CollegeOrUniversity', name: 'Horus University' },
+};
+---
+
+<title>{fullTitle}</title>
+<meta name="description" content={description} />
+<link rel="canonical" href={canonical} />
+{noindex && <meta name="robots" content="noindex" />}
+
+<meta property="og:type" content={type} />
+<meta property="og:site_name" content={site.name} />
+<meta property="og:title" content={fullTitle} />
+<meta property="og:description" content={description} />
+<meta property="og:url" content={canonical} />
+<meta property="og:image" content={ogImage} />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content={`${site.name}, ${site.role}`} />
+<meta property="og:locale" content="en_US" />
+
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content={fullTitle} />
+<meta name="twitter:description" content={description} />
+<meta name="twitter:image" content={ogImage} />
+
+<script is:inline type="application/ld+json" set:html={JSON.stringify(personLd)} />

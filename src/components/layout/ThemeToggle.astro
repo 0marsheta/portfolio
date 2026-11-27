@@ -1,0 +1,36 @@
+---
+/** Light/dark toggle. The choice is saved in localStorage. */
+import Icon from '@/components/ui/Icon.astro';
+---
+
+<button
+  type="button"
+  data-theme-toggle
+  class="inline-flex size-9 items-center justify-center rounded-full border border-line text-muted transition-colors hover:border-line-strong hover:text-fg"
+  aria-label="Switch color theme"
+>
+  <span class="hidden dark:inline"><Icon name="sun" size={16} /></span>
+  <span class="dark:hidden"><Icon name="moon" size={16} /></span>
+</button>
+
+<script>
+  const root = document.documentElement;
+  const meta = document.querySelector('meta[name="theme-color"]');
+  const sync = () => {
+    const isDark = root.dataset.theme === 'dark';
+    meta?.setAttribute('content', isDark ? '#0b0b0d' : '#fafaf9');
+    document.querySelectorAll('[data-theme-toggle]').forEach((b) => {
+      b.setAttribute('aria-label', isDark ? 'Switch to light theme' : 'Switch to dark theme');
+    });
+  };
+  sync();
+  document.querySelectorAll('[data-theme-toggle]').forEach((btn) =>
+    btn.addEventListener('click', () => {
+      root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+      try {
+        localStorage.setItem('theme', root.dataset.theme);
+      } catch {}
+      sync();
+    }),
+  );
+</script>

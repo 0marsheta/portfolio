@@ -1,0 +1,107 @@
+---
+/**
+ * Sticky header: logo, nav, theme toggle and the "Hire me" CTA.
+ * On mobile the nav collapses into a small menu panel.
+ */
+import { site, nav } from '@/config/site';
+import { withBase } from '@/lib/url';
+import { mailto } from '@/lib/links';
+import Logo from '@/components/ui/Logo.astro';
+import ThemeToggle from './ThemeToggle.astro';
+import Icon from '@/components/ui/Icon.astro';
+---
+
+<header
+  class="sticky top-0 z-50 border-b border-transparent transition-colors [&.is-scrolled]:border-line [&.is-scrolled]:bg-bg/80 [&.is-scrolled]:backdrop-blur-md"
+  data-header
+>
+  <div class="container-x flex h-16 items-center justify-between gap-4">
+    <a href={withBase('/')} class="flex items-center gap-2.5 rounded-lg" aria-label={`${site.name}, home`}>
+      <Logo />
+      <span class="text-[0.95rem] font-semibold tracking-tight">{site.name}</span>
+    </a>
+
+    <nav aria-label="Main" class="hidden md:block">
+      <ul class="flex items-center gap-1">
+        {
+          nav.map((item) => (
+            <li>
+              <a
+                href={withBase(item.href)}
+                class="rounded-full px-3 py-2 text-sm text-muted transition-colors hover:text-fg"
+              >
+                {item.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+
+    <div class="flex items-center gap-2">
+      <ThemeToggle />
+      <a
+        href={mailto()}
+        class="hidden h-9 items-center gap-1.5 rounded-full bg-accent px-4 text-sm font-medium text-on-accent transition hover:brightness-105 sm:inline-flex"
+      >
+        Hire me
+      </a>
+      <button
+        type="button"
+        class="inline-flex size-9 items-center justify-center rounded-full border border-line text-muted hover:text-fg md:hidden"
+        aria-label="Open menu"
+        aria-expanded="false"
+        aria-controls="mobile-nav"
+        data-menu-button
+      >
+        <span data-icon-open><Icon name="menu" size={16} /></span>
+        <span data-icon-close class="hidden"><Icon name="close" size={16} /></span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Mobile menu -->
+  <div id="mobile-nav" class="hidden border-t border-line bg-bg/95 md:hidden" data-menu>
+    <nav aria-label="Mobile" class="container-x py-4">
+      <ul class="flex flex-col">
+        {
+          nav.map((item) => (
+            <li>
+              <a href={withBase(item.href)} class="block border-b border-line py-3 text-base text-fg" data-menu-link>
+                {item.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+      <a
+        href={mailto()}
+        class="mt-4 inline-flex h-11 w-full items-center justify-center rounded-full bg-accent text-sm font-medium text-on-accent"
+      >
+        Hire me
+      </a>
+    </nav>
+  </div>
+</header>
+
+<script>
+  const header = document.querySelector<HTMLElement>('[data-header]');
+  const onScroll = () => header?.classList.toggle('is-scrolled', window.scrollY > 8);
+  onScroll();
+  window.addEventListener('scroll', onScroll, { passive: true });
+
+  const btn = document.querySelector<HTMLButtonElement>('[data-menu-button]');
+  const menu = document.querySelector<HTMLElement>('[data-menu]');
+  const setOpen = (open: boolean) => {
+    if (!btn || !menu) return;
+    btn.setAttribute('aria-expanded', String(open));
+    btn.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+    menu.classList.toggle('hidden', !open);
+    btn.querySelector('[data-icon-open]')?.classList.toggle('hidden', open);
+    btn.querySelector('[data-icon-close]')?.classList.toggle('hidden', !open);
+    header?.classList.toggle('is-scrolled', open || window.scrollY > 8);
+  };
+  btn?.addEventListener('click', () => setOpen(btn.getAttribute('aria-expanded') !== 'true'));
+  menu?.querySelectorAll('[data-menu-link]').forEach((a) => a.addEventListener('click', () => setOpen(false)));
+  document.addEventListener('keydown', (e) => e.key === 'Escape' && setOpen(false));
+</script>

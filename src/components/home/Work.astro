@@ -1,0 +1,34 @@
+---
+import { getProjects } from '@/lib/projects';
+import ProjectCard from '@/components/project/ProjectCard.astro';
+import SectionHeader from '@/components/ui/SectionHeader.astro';
+
+const projects = await getProjects();
+const [first, ...rest] = projects;
+---
+
+<section id="work" class="container-x py-20 sm:py-28" aria-labelledby="work-title">
+  <SectionHeader
+    id="work-title"
+    eyebrow="Selected work"
+    title="Real systems for real business problems"
+    lead="Each project is a working automation I designed, built and tested end to end, from the first trigger to error handling and documentation."
+  />
+
+  {
+    projects.length === 0 ? (
+      <p class="mt-12 text-muted">Case studies are being finalized. Check back soon.</p>
+    ) : (
+      <div class="mt-12 grid gap-6 md:grid-cols-2 [&>*]:min-w-0">
+        {first && (
+          <div class="min-w-0 md:col-span-2">
+            <ProjectCard project={first} featured index={0} />
+          </div>
+        )}
+        {rest.map((p, i) => (
+          <ProjectCard project={p} index={i + 1} />
+        ))}
+      </div>
+    )
+  }
+</section>

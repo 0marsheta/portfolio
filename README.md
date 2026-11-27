@@ -1,0 +1,269 @@
+# Omar Sheta: Portfolio
+
+Personal portfolio for **Omar Sheta, AI Automation Engineer (n8n · LLMs · APIs)**.
+Built with **Astro 7 + Tailwind CSS 4 + TypeScript**, fully static, with almost no JavaScript.
+
+- 🏠 One-page home: hero, tools, case studies, services, process, about, contact
+- 📄 A case study page for each project, generated from one Markdown file
+- 🌗 Dark by default, with a light-mode toggle
+- 🔒 Workflow JSON files are scanned for secrets before every build
+- ⚡ Lighthouse (local production build): 100 Accessibility, Best Practices and SEO on all pages tested; Performance 97–100
+
+---
+
+## Contents
+
+1. [Run it locally](#1-run-it-locally)
+2. [Project structure](#2-project-structure)
+3. [Edit your info](#3-edit-your-info)
+4. [Add or edit a project](#4-add-or-edit-a-project)
+5. [Replace placeholders (images, video, CV, workflow files)](#5-replace-placeholders)
+6. [Deploy to Vercel (recommended)](#6-deploy-to-vercel-recommended)
+7. [Deploy to GitHub Pages (alternative)](#7-deploy-to-github-pages-alternative)
+8. [Custom domain later](#8-custom-domain-later)
+9. [Publish the n8n-workflows repo](#9-publish-the-n8n-workflows-repo)
+10. [Commands](#10-commands)
+11. [Design system](#11-design-system)
+
+---
+
+## 1. Run it locally
+
+You need **Node.js 22 or newer** ([download](https://nodejs.org)). Check with `node -v`.
+
+```bash
+npm install        # first time only
+npm run dev        # start the dev server → http://localhost:4321
+```
+
+Edit any file and the browser refreshes automatically. Stop the server with `Ctrl + C`.
+
+Before deploying, run the full check:
+
+```bash
+npm run verify     # secret scan → type check → production build → broken-link check
+npm run preview    # view the production build at http://localhost:4321
+```
+
+---
+
+## 2. Project structure
+
+```
+portfolio/
+├─ src/
+│  ├─ config/site.ts            ← YOUR INFO (name, email, links, bio, skills, tools)
+│  ├─ content/projects/*.md     ← ONE FILE PER CASE STUDY
+│  ├─ content.config.ts         ← the schema (what fields a project needs)
+│  ├─ assets/                   ← images (auto-optimized to WebP/AVIF)
+│  │  ├─ headshot.jpg           ← (add) About photo
+│  │  └─ projects/<slug>/       ← (add) cover.png, workflow.png, poster.png
+│  ├─ components/
+│  │  ├─ home/                  ← Hero, NodeGraph, TrustStrip, Work, Services, Process, About, Contact
+│  │  ├─ project/               ← ProjectCard, ProjectArt, FlowDiagram, WorkflowShot (lightbox), VideoEmbed
+│  │  ├─ layout/                ← Header, Footer, SEO, ThemeToggle
+│  │  └─ ui/                    ← Button, Icon, Logo, SectionHeader, CtaBand
+│  ├─ layouts/Base.astro        ← <head>, theme, scroll-reveal script
+│  ├─ lib/                      ← helpers (assets detection, projects, links, OG images)
+│  ├─ pages/                    ← routes: /, /projects/[slug], /404, /og/*.png, /robots.txt
+│  └─ styles/global.css         ← design tokens (colors, fonts), light + dark
+├─ public/
+│  ├─ cv/                       ← (add) Omar-Sheta-CV.pdf
+│  ├─ workflows/                ← (add) <slug>.json  sanitized n8n exports
+│  ├─ videos/                   ← (optional) <slug>.mp4 / <slug>.vtt
+│  └─ favicon.svg, favicon.ico, icons, site.webmanifest
+├─ scripts/
+│  ├─ sanitize-workflows.mjs    ← secret scanner (runs automatically before build)
+│  ├─ check-links.mjs           ← broken-link checker for dist/
+│  └─ generate-icons.mjs        ← rebuilds favicons from public/favicon.svg
+├─ n8n-workflows/               ← SEPARATE repo (ignored by this one). See section 9
+├─ .github/workflows/deploy-pages.yml   ← GitHub Pages deploy (optional)
+├─ vercel.json                  ← Vercel settings + security/cache headers
+└─ TODO.md                      ← checklist of every placeholder to fill
+```
+
+---
+
+## 3. Edit your info
+
+Everything personal lives in **`src/config/site.ts`**: name, headline, email, LinkedIn, GitHub username, Calendly, availability, education, bio, skills and the tool logos. Change it there and it updates everywhere.
+
+- **Calendly:** paste your link into `calendly: ''`. The "Book a call" buttons appear automatically.
+- **GitHub username:** change `github.username` if it isn't `0marsheta`.
+- **Tools strip:** edit the `tools` list. `icon` names come from [simple-icons](https://simpleicons.org) (e.g. `siN8n`). Leave `icon` out for a text-only badge.
+
+Copy for the Services and Process sections is at the top of `src/components/home/Services.astro` and `Process.astro`.
+
+---
+
+## 4. Add or edit a project
+
+**One file = one case study.** No code changes needed.
+
+1. Copy `src/content/projects/ai-lead-management.md` to `src/content/projects/<your-slug>.md`.
+   The file name becomes the URL: `/projects/<your-slug>`.
+2. Edit the frontmatter (the part between `---` lines):
+
+| Field | Required | What it is |
+| --- | --- | --- |
+| `title` | ✔ | Project name |
+| `summary` | ✔ | One line: the business problem (card + SEO description) |
+| `impact` | ✔ | One line: the business value. No invented numbers. |
+| `metric` | | `{ value, label }`: only a real, measured number. Hidden if missing. |
+| `order` | ✔ | Position on the home page (1 = first, shown large) |
+| `draft` | | `true` = only visible in `npm run dev`, never deployed |
+| `tags`, `tools` | ✔ | Short chips |
+| `problem` | ✔ | Paragraphs for a non-technical manager (blank line = new paragraph) |
+| `solution` | ✔ | List of `{ title, detail }` steps |
+| `flow` | ✔ | List of `{ label, node, kind }` for the diagram. `kind`: `trigger · ai · logic · action · output · human` |
+| `logic` | ✔ | List of `{ title, detail }`: prompts, validation, retries, error handling |
+| `results` | ✔ | List of strings |
+| `video` | | `{ provider: youtube \| loom \| mp4, id, title }`. Hidden if missing. |
+| `githubPublished` | | `true` once the folder is on GitHub, to show "View on GitHub" |
+
+You can use `` `code` `` and `**bold**` inside text fields.
+
+3. Run `npm run dev` and open `/projects/<your-slug>`.
+
+If you make a mistake (missing field, wrong `kind`), the dev server shows exactly which field is wrong.
+
+**Hide an unfinished project:** set `draft: true`. You'll still see it locally with a "DRAFT" badge, but it is removed from the production build, the sitemap and the home page.
+
+---
+
+## 5. Replace placeholders
+
+Every image, video and download is **detected automatically by file name**. If the file is missing, its section is hidden, or a generated diagram is shown instead. Drop the file in, rebuild, done.
+
+| What | Put it here | Size / format |
+| --- | --- | --- |
+| Project cover | `src/assets/projects/<slug>/cover.png` | 1600×1000 |
+| Full workflow screenshot (zoomable) | `src/assets/projects/<slug>/workflow.png` | at least 2400px wide |
+| Video poster | `src/assets/projects/<slug>/poster.png` | 1920×1080 |
+| Headshot | `src/assets/headshot.jpg` | square, at least 800×800 |
+| CV ("Download CV" button) | `public/cv/Omar-Sheta-CV.pdf` | PDF |
+| Workflow download | `public/workflows/<slug>.json` | sanitized n8n export |
+| Demo video (YouTube/Loom) | `video:` in the project's `.md` | Unlisted YouTube ID or Loom share ID |
+| Demo video (self-hosted) | `public/videos/<slug>.mp4` + `video: { provider: mp4, id: "<slug>.mp4" }` | H.264 MP4, 1080p, under ~15 MB |
+| Captions for mp4 (optional) | `public/videos/<slug>.vtt` | WebVTT |
+
+PNG, JPG and WebP all work. Astro converts them to WebP/AVIF at several sizes automatically, so export at full quality.
+
+**Workflow JSON safety:** `npm run build` refuses to build if any file in `public/workflows/` contains API keys, credential IDs, webhook URLs, instance IDs or pinned data. See [section 9](#9-publish-the-n8n-workflows-repo).
+
+👉 The complete list of what's still missing is in **[TODO.md](./TODO.md)**.
+
+---
+
+## 6. Deploy to Vercel (recommended)
+
+Free, fast, and every push to GitHub redeploys automatically.
+
+### Step 1: Put the code on GitHub
+
+1. Create a free account at [github.com](https://github.com) (if you don't have one).
+2. Create a **new empty repository** named `portfolio` (no README, no .gitignore).
+3. In a terminal inside this folder:
+
+```bash
+git init
+git add .
+git commit -m "Initial portfolio"
+git branch -M main
+git remote add origin https://github.com/0marsheta/portfolio.git
+git push -u origin main
+```
+
+(Replace `0marsheta` with your GitHub username if different.)
+
+### Step 2: Import into Vercel
+
+1. Go to [vercel.com](https://vercel.com) → **Sign up with GitHub**.
+2. **Add New… → Project** → find `portfolio` → **Import**.
+3. Vercel detects Astro automatically. Leave all settings as they are.
+4. **Project name:** type `omar-sheta`. This gives you `https://omar-sheta.vercel.app` (if that name is taken, pick another, and see the note below).
+5. Click **Deploy**. Wait about a minute and you're live.
+
+From now on, every `git push` redeploys the site automatically.
+
+> **Note on the URL:** Vercel tells the build your real domain automatically, so canonical links and the sitemap are always correct. Also update the fallback URL in `astro.config.mjs` and the portfolio links in `n8n-workflows/README.md` if your address differs.
+
+---
+
+## 7. Deploy to GitHub Pages (alternative)
+
+The workflow is already in `.github/workflows/deploy-pages.yml`.
+
+1. Push the code to GitHub (Step 1 above).
+2. On GitHub: **repo → Settings → Pages → Build and deployment → Source: GitHub Actions**.
+3. Push any commit (or **Actions → Deploy to GitHub Pages → Run workflow**).
+4. Your site will be at `https://0marsheta.github.io/portfolio/`.
+
+The workflow sets the `/portfolio` base path automatically. If you later use a custom domain on Pages, go to **Settings → Secrets and variables → Actions → Variables** and add `BASE_PATH` = `/` and `SITE_URL` = `https://yourdomain.com`.
+
+> Use **one** host as your main link. Vercel is recommended. If you use both, that's fine, but share only one URL.
+
+---
+
+## 8. Custom domain later
+
+1. Buy a domain (e.g. Namecheap, Cloudflare).
+2. Vercel → your project → **Settings → Domains → Add** and follow the DNS instructions.
+3. Vercel → **Settings → Environment Variables** → add `SITE_URL` = `https://yourdomain.com` → redeploy.
+
+---
+
+## 9. Publish the n8n-workflows repo
+
+The `n8n-workflows/` folder is a **separate repository** (this repo ignores it).
+
+```bash
+cd n8n-workflows
+# 1. Export each workflow from n8n (⋯ → Download) into <project>/workflow.json
+npm run fix      # auto-remove credential IDs, webhook IDs, instance ID, pinned data…
+npm run check    # must say "Safe to publish."
+# 2. Publish
+git init && git add . && git commit -m "Add sanitized workflows"
+git branch -M main
+git remote add origin https://github.com/0marsheta/n8n-workflows.git
+git push -u origin main
+```
+
+Then, for each project:
+
+- copy the sanitized file to the portfolio: `public/workflows/<slug>.json` (enables the download button)
+- set `githubPublished: true` in `src/content/projects/<slug>.md` (enables "View on GitHub")
+
+Read `n8n-workflows/SECURITY.md` once. It explains what n8n exports can leak and what to do if a key ever gets published.
+
+---
+
+## 10. Commands
+
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Dev server with live reload |
+| `npm run build` | Secret scan → type check → production build into `dist/` |
+| `npm run preview` | Serve the production build locally |
+| `npm run verify` | Build + broken-link check (run before every deploy) |
+| `npm run check` | TypeScript/Astro type check only |
+| `npm run check:workflows` | Scan `public/workflows/` for secrets |
+| `npm run check:links` | Check every internal link and #anchor in `dist/` |
+| `npm run icons` | Regenerate favicons after editing `public/favicon.svg` |
+
+---
+
+## 11. Design system
+
+- **Accent: warm coral `#FF6A4D`.** It nods to n8n's color family without copying it, and stands apart from the electric violet most AI sites use. It reads as warm and practical: "business systems", not "AI hype". Text variants keep WCAG AA contrast: `#FF7A5E` on dark (7.7:1) and `#C2401F` on light (4.9:1). Buttons use dark text on coral (6.9:1).
+- **Type:** Geist (interface) and Geist Mono (labels, tags, code), self-hosted with the main font preloaded.
+- **Surfaces:** near-black `#0B0B0D`, hairline borders, a subtle dot grid, and soft coral glows (CSS gradients, no blur filters).
+- **Motion:** the hero node graph's "data pulses", scroll fade-ins, hover lifts and the diagram flow dots. All are CSS-only or a tiny observer script, animate cheap properties, and **turn off with `prefers-reduced-motion`**.
+- All colors are CSS variables in `src/styles/global.css`. Change one line to retheme the whole site.
+
+### Performance notes
+
+- Under 5 KB of JavaScript per page, before compression (theme toggle, menu, scroll reveal, lightbox, video loading).
+- The YouTube/Loom player loads only after a click, so the page stays fast.
+- Images are converted to responsive WebP/AVIF at build time.
+- Open Graph images (`/og/*.png`) are generated at build time for every project.

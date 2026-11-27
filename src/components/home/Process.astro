@@ -1,0 +1,58 @@
+---
+import SectionHeader from '@/components/ui/SectionHeader.astro';
+
+const steps = [
+  {
+    title: 'Discover',
+    body: 'We map the current process together: where time goes, where things break, and what “done” looks like for your business.',
+    out: 'Process map + scope',
+  },
+  {
+    title: 'Design the workflow',
+    body: 'I design the automation before building it: triggers, data flow, AI decisions, edge cases, and where a human stays in the loop.',
+    out: 'Workflow blueprint',
+  },
+  {
+    title: 'Build & test',
+    body: 'I build in n8n with validation, retries and error alerts, then test with real-world scenarios, including the messy ones.',
+    out: 'Tested workflow',
+  },
+  {
+    title: 'Document & hand off',
+    body: 'You get a walkthrough video, setup notes and clear documentation, so your team can run, monitor and adjust it with confidence.',
+    out: 'Docs + handoff call',
+  },
+];
+---
+
+<section id="process" class="container-x py-20 sm:py-28" aria-labelledby="process-title">
+  <SectionHeader
+    id="process-title"
+    eyebrow="How I work"
+    title="A clear process from first call to handoff"
+    lead="No black boxes. You know what’s being built, why, and how to run it after I’m done."
+  />
+
+  <ol class="relative mt-14 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+    <!-- connecting line on desktop -->
+    <div
+      class="pointer-events-none absolute top-[1.375rem] right-[12%] left-[12%] hidden h-px bg-gradient-to-r from-transparent via-line-strong to-transparent lg:block"
+      aria-hidden="true"
+    >
+    </div>
+    {
+      steps.map((s, i) => (
+        <li class="relative" data-reveal style={`--reveal-delay:${i * 90}ms`}>
+          <span class="relative z-10 flex size-11 items-center justify-center rounded-full border border-line-strong bg-bg font-mono text-sm text-accent-text">
+            {String(i + 1).padStart(2, '0')}
+          </span>
+          <h3 class="mt-5 text-lg font-semibold tracking-tight">{s.title}</h3>
+          <p class="mt-2 text-muted text-pretty">{s.body}</p>
+          <p class="mt-4 font-mono text-xs text-subtle">
+            → <span class="text-fg">{s.out}</span>
+          </p>
+        </li>
+      ))
+    }
+  </ol>
+</section>

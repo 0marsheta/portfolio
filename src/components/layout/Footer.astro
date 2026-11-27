@@ -1,0 +1,47 @@
+---
+import { site } from '@/config/site';
+import { githubProfile, mailto } from '@/lib/links';
+import Logo from '@/components/ui/Logo.astro';
+import Icon from '@/components/ui/Icon.astro';
+
+const year = new Date().getFullYear();
+---
+
+<footer class="border-t border-line">
+  <div class="container-x flex flex-col gap-6 py-10 sm:flex-row sm:items-center sm:justify-between">
+    <div class="flex items-center gap-3">
+      <Logo size={24} />
+      <p class="text-sm text-subtle">© {year} {site.name} · {site.role}</p>
+    </div>
+    <ul class="flex items-center gap-2" aria-label="Social links">
+      <li>
+        <a
+          href={mailto()}
+          class="inline-flex size-9 items-center justify-center rounded-full border border-line text-muted hover:text-fg"
+          aria-label="Email"><Icon name="mail" size={16} /></a
+        >
+      </li>
+      <li>
+        <a
+          href={site.linkedin}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex size-9 items-center justify-center rounded-full border border-line text-muted hover:text-fg"
+          aria-label="LinkedIn (opens in a new tab)"><Icon name="linkedin" size={15} /></a
+        >
+      </li>
+      <li>
+        <a
+          href={githubProfile}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex size-9 items-center justify-center rounded-full border border-line text-muted hover:text-fg"
+          aria-label="GitHub (opens in a new tab)"><Icon name="github" size={16} /></a
+        >
+      </li>
+      <li>
+        <a href="#top" class="ml-2 text-sm text-muted hover:text-fg">Back to top ↑</a>
+      </li>
+    </ul>
+  </div>
+</footer>
