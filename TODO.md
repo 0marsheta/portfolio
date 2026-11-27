@@ -18,8 +18,8 @@ Tick items off as you go. Run `npm run verify` after each batch.
 
 ## 2. Site-wide files
 
-- [ ] `src/assets/headshot.jpg`: square, at least 800×800, professional, neutral background (until then an "OS" monogram shows). JPG/PNG/WebP only, not iPhone HEIC.
-- [ ] `public/cv/Omar-Sheta-CV.pdf` → shows the "Download CV" buttons. Remove your phone number and home address first: the file is public.
+- [x] `src/assets/headshot.jpg`: square, at least 800×800, professional, neutral background (until then an "OS" monogram shows). JPG/PNG/WebP only, not iPhone HEIC.
+- [x] `public/cv/Omar-Sheta-CV.pdf` → shows the "Download CV" buttons. Remove your phone number and home address first: the file is public.
 - [ ] Confirm https://www.linkedin.com/in/0mar-sheta opens **your** profile
 - [ ] GitHub profile: add your name, a one-line bio and your portfolio URL (Settings → Public profile)
 
