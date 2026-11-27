@@ -10,6 +10,12 @@ Built with **Astro 7 + Tailwind CSS 4 + TypeScript**, fully static, with almost 
 - 📨 Contact form with validation, spam protection and a secure server-side endpoint that forwards to n8n
 - ⚡ Lighthouse (local production build): 100 Accessibility, Best Practices and SEO on every page tested. Check Performance on the live site with [PageSpeed Insights](https://pagespeed.web.dev/); local runs on a busy laptop are noisy.
 
+**Guides in `docs/`:**
+- [DEPLOY-VERCEL.md](docs/DEPLOY-VERCEL.md): deploy step by step
+- [LAUNCH-CHECKLIST.md](docs/LAUNCH-CHECKLIST.md): security and readiness
+- [WORKFLOW-GUIDE.md](docs/WORKFLOW-GUIDE.md): every n8n node explained, for demos and interviews
+- [DEMO-RECORDING-PLAN.md](docs/DEMO-RECORDING-PLAN.md): how to record the videos
+
 ---
 
 ## Contents

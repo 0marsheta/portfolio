@@ -7,7 +7,8 @@
  *
  * Required environment variables (Vercel → Project → Settings → Environment Variables):
  *   CONTACT_WEBHOOK_URL      n8n *production* webhook URL, e.g. https://you.app.n8n.cloud/webhook/portfolio-contact
- *   CONTACT_WEBHOOK_SECRET   long random string; n8n checks it via Header Auth (header: X-Webhook-Secret)
+ *   CONTACT_WEBHOOK_SECRET   long random string; n8n checks it via Header Auth (header: X-Webhook-Secret).
+ *                            Also used as the salt for the IP hash sent to n8n (raw IPs never leave Vercel).
  *
  * Local development: `npm run dev` serves this same handler (see the
  * `contactApiDev` plugin in astro.config.mjs) and reads the variables from `.env`.
@@ -25,6 +26,8 @@
  * NOTE: the field rules below are mirrored in src/components/home/ContactForm.astro
  * for instant client-side feedback. The server is the source of truth.
  */
+
+import { createHash } from 'node:crypto';
 
 export const BUDGETS = {
   'under-1k': 'Under $1,000',
@@ -152,8 +155,11 @@ export async function POST(request: Request): Promise<Response> {
     return json(503, { ok: false, error: 'not_configured' });
   }
 
+  // Privacy: n8n only receives a salted hash of the IP (for per-IP rate limits), never the IP itself.
+  const ipHash = ip === 'unknown' ? '' : createHash('sha256').update(`${secret}:${ip}`).digest('hex').slice(0, 24);
   const payload = {
     ...data,
+    ipHash,
     budgetLabel: BUDGETS[data.budget as keyof typeof BUDGETS],
     source: 'portfolio-contact-form',
     page: clean(body.page, 300),
@@ -167,6 +173,11 @@ export async function POST(request: Request): Promise<Response> {
       body: JSON.stringify(payload),
       signal: AbortSignal.timeout(10_000),
     });
+    if (res.status === 429) return json(429, { ok: false, error: 'rate_limited' });
+    if (res.status === 400) {
+      const body = (await res.json().catch(() => ({}))) as { fields?: Record<string, string> };
+      return json(400, { ok: false, error: 'validation', fields: body.fields ?? {} });
+    }
     if (!res.ok) {
       console.error(`[contact] webhook responded ${res.status}`);
       return json(502, { ok: false, error: 'upstream' });

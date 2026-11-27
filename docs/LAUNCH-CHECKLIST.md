@@ -61,9 +61,12 @@ Work top to bottom. Sections A–D are needed for the **portfolio launch**; E–
 | --- | --- | --- |
 | Endpoint validates input, blocks bots (honeypot), cross-site posts, oversized bodies and floods (rate limit) | 11 API test cases | ✅ |
 | Webhook URL + secret are server-side only (never in the page) | `grep` of `dist/` | ✅ |
-| ⬜ Import `portfolio-contact-form/workflow.json`, set **Header Auth** (`X-Webhook-Secret`), connect Gmail, publish | n8n-workflows README | ⬜ |
-| ⬜ Add `CONTACT_WEBHOOK_URL` + `CONTACT_WEBHOOK_SECRET` in Vercel (Production + Preview), then **redeploy** | | ⬜ |
-| ⬜ Send a real test message from the live site; confirm the email arrives | This also confirms the Vercel Function runs (only tested locally so far) | ⬜ |
+| Contact workflows built on n8n: **Contact · Core** + **Abuse Guard** (published, no external trigger), **Contact · Webhook** (Header Auth, OFF) | Deployed via API | ✅ |
+| n8n re-validates, filters spam/HTML, rate-limits (3/email/h, 5/IP/h, 50/day), dedupes 24 h, logs, emails owner | 20 end-to-end checks incl. the real `api/contact.ts` → n8n over HTTPS | ✅ |
+| Wrong secret → refused and nothing stored; raw IP never leaves Vercel (salted hash) | Same suite | ✅ |
+| ⬜ Create the **Header Auth** credential in n8n with your own secret, select it on Contact · Webhook | `docs/DEPLOY-VERCEL.md` §B | ⬜ |
+| ⬜ Turn on **Contact · Webhook**; add `CONTACT_WEBHOOK_URL` + `CONTACT_WEBHOOK_SECRET` in Vercel, then redeploy | §C–D | ⬜ |
+| ⬜ Send a real message from the live site; confirm the email + sheet row (this also proves the function runs on Vercel) | §E | ⬜ |
 
 ## E. n8n instance hardening (before any live trigger)
 
@@ -75,8 +78,10 @@ Work top to bottom. Sections A–D are needed for the **portfolio launch**; E–
 | Test Runner **off** (its URL returns 404) | HTTP check | ✅ |
 | ⬜ n8n owner account: strong unique password + **2FA** (Settings → Personal → MFA) | | ⬜ |
 | ⬜ **OpenAI spending limit**: platform.openai.com → Limits → set a monthly budget (e.g. $10) + email alert | Protects against loops or abuse | ⬜ |
-| ⬜ **Execution-data retention**: personal data (names, emails, messages) is stored in executions. On the VPS set `EXECUTIONS_DATA_PRUNE=true` and `EXECUTIONS_DATA_MAX_AGE=336` (14 days), then restart n8n | | ⬜ |
-| ⬜ **Backups**: back up the n8n database and the `N8N_ENCRYPTION_KEY` (without it, saved credentials can't be decrypted after a restore) | Contabo snapshot + copy of the key in your password manager | ⬜ |
+| 14-day execution retention: already n8n 2.x's **default** (prune on, 336 h); pinned config ready in `n8n-workflows/ops/n8n-retention.env` | Checked against n8n's own config package for 2.48.7 | ✅ |
+| ⬜ Check your server doesn't override it (one read-only command) | `n8n-workflows/ops/README.md` §1 | ⬜ |
+| Backup script ready: workflows + encrypted credentials + database, 14-day rotation, optional off-server copy; syntax-checked, dry-run mode | `n8n-workflows/ops/n8n-backup.sh` | ✅ |
+| ⬜ Save `N8N_ENCRYPTION_KEY` in your password manager; install the backup script + cron; do one test restore | `ops/README.md` §3–5 | ⬜ |
 | ⬜ **Updates**: keep n8n current (you're on 2.48.7); check release notes before upgrading | | ⬜ |
 | ⬜ **Timezone**: confirm `GENERIC_TIMEZONE` on the VPS, so "every day at 10:00" means *your* 10:00 | | ⬜ |
 | ⬜ VPS: SSH key login only, firewall allows only 22/80/443, automatic security updates | | ⬜ |
@@ -95,7 +100,7 @@ Do these **in order**, one project at a time, and watch the first real execution
 - ⬜ Decide where the n8n form link appears (it's a public URL; the spam filter + dedupe are in place)
 
 **E-commerce Assistant**
-- ⚠️ The **chat webhook** (`/webhook/store-assistant-chat`) has no authentication. Each call costs two AI requests. **Don't publish it** unless it sits behind a protected proxy (like the site's contact endpoint) or you add rate limiting. The Gmail channel is safe to enable.
+- ✅ The **chat webhook** now requires the Header Auth secret, validates input (≤ 1,000 chars) and is rate-limited (10 per 10 min per email, 20 per IP, **300/day total**, which caps AI cost). Call it only from a backend that holds the secret, never from browser code.
 - ⬜ Gmail label `portfolio-support` + filter, then turn on **Store Assistant · Intake** (or keep it as a demo only; it's a demo store)
 
 **Content Automation**
