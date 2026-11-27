@@ -1,15 +1,19 @@
 ---
 import { Image } from 'astro:assets';
 import { site } from '@/config/site';
-import { headshot } from '@/lib/assets';
+import { headshot, cvFile } from '@/lib/assets';
+import Button from '@/components/ui/Button.astro';
 import SectionHeader from '@/components/ui/SectionHeader.astro';
 
 /*
- * TODO: Add your headshot as src/assets/headshot.jpg (or .png/.webp).
- * Square, at least 800×800, neutral background, good light, shoulders up.
- * Until then, a monogram placeholder is shown.
+ * PHOTO:  src/assets/headshot.jpg (or .jpeg/.png/.webp). Square works best, at least 800×800.
+ *         Non-square photos are cropped to a square, keeping the upper part (your face) in view.
+ *         Until it exists, an "OS" monogram is shown.
+ * RESUME: public/cv/Omar-Sheta-CV.pdf (any .pdf name in public/cv/ works).
+ *         The "Download CV" button appears only when the file exists.
  */
 const photo = headshot();
+const cv = cvFile(site.cvPath);
 const initials = site.name
   .split(' ')
   .map((w) => w[0])
@@ -25,9 +29,10 @@ const initials = site.name
             <Image
               src={photo}
               alt={`Portrait of ${site.name}`}
-              widths={[320, 640]}
+              widths={[320, 640, 960]}
               sizes="320px"
-              class="size-full object-cover"
+              class="size-full object-cover object-[50%_25%]"
+              loading="lazy"
             />
           ) : (
             <div class="dot-grid flex size-full items-center justify-center bg-surface-2" role="img" aria-label={`${site.name} monogram`}>
@@ -53,6 +58,13 @@ const initials = site.name
           </dd>
         </div>
       </dl>
+      {
+        cv && (
+          <Button href={cv} variant="secondary" iconLeft="download" download="Omar-Sheta-CV.pdf" class="mt-6">
+            Download CV
+          </Button>
+        )
+      }
     </div>
 
     <div>

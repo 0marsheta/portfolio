@@ -6,6 +6,8 @@
 import { site } from '@/config/site';
 import { absoluteUrl } from '@/lib/url';
 import { githubProfile } from '@/lib/links';
+import { getImage } from 'astro:assets';
+import { headshot } from '@/lib/assets';
 
 interface Props {
   title?: string;
@@ -28,6 +30,12 @@ const fullTitle = title ? `${title} · ${site.name}` : `${site.name}: ${site.rol
 const canonical = new URL(Astro.url.pathname, Astro.site).toString();
 const ogImage = absoluteUrl(image, Astro.site);
 
+// Person photo for search engines (only when the headshot exists).
+const photo = headshot();
+const photoUrl = photo
+  ? new URL((await getImage({ src: photo, width: 640, format: 'jpg' })).src, Astro.site).toString()
+  : undefined;
+
 const personLd = {
   '@context': 'https://schema.org',
   '@type': 'Person',
@@ -38,6 +46,7 @@ const personLd = {
   sameAs: [site.linkedin, githubProfile, site.upwork].filter(Boolean),
   knowsAbout: ['n8n', 'Workflow automation', 'AI agents', 'OpenAI API', 'Claude API', 'REST APIs'],
   alumniOf: { '@type': 'CollegeOrUniversity', name: 'Horus University' },
+  ...(photoUrl ? { image: photoUrl } : {}),
 };
 ---
 

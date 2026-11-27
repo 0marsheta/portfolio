@@ -7,12 +7,12 @@
  */
 import { site } from '@/config/site';
 import { githubProfile } from '@/lib/links';
-import { publicFileExists } from '@/lib/assets';
+import { cvFile } from '@/lib/assets';
 import Button from '@/components/ui/Button.astro';
 import Icon from '@/components/ui/Icon.astro';
 import ContactForm from './ContactForm.astro';
 
-const hasCv = publicFileExists(site.cvPath);
+const cv = cvFile(site.cvPath);
 
 const steps = [
   'I read every message personally.',
@@ -66,15 +66,15 @@ const iconCls =
           </ol>
 
           {
-            (site.calendly || hasCv) && (
+            (site.calendly || cv) && (
               <div class="mt-8 flex flex-wrap gap-3">
                 {site.calendly && (
                   <Button href={site.calendly} variant="secondary" iconLeft="calendar" external>
                     Book a call
                   </Button>
                 )}
-                {hasCv && (
-                  <Button href={site.cvPath} variant="secondary" iconLeft="download" download="Omar-Sheta-CV.pdf">
+                {cv && (
+                  <Button href={cv} variant="secondary" iconLeft="download" download="Omar-Sheta-CV.pdf">
                     Download CV
                   </Button>
                 )}

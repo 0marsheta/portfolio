@@ -8,10 +8,10 @@
  *   src/assets/projects/<slug>/cover.(png|jpg|webp)     → project card + case study header
  *   src/assets/projects/<slug>/workflow.(png|jpg|webp)  → zoomable n8n canvas screenshot
  *   src/assets/projects/<slug>/poster.(png|jpg|webp)    → video poster image
- *   src/assets/headshot.(png|jpg|webp)                  → About section photo
+ *   src/assets/headshot.(jpg|jpeg|png|webp|avif)        → About section photo (any capitalization)
  *   public/workflows/<slug>.json                        → "Download workflow JSON" button
  *   public/videos/<slug>.vtt                            → optional captions for an mp4 demo
- *   public/cv/Omar-Sheta-CV.pdf                         → "Download CV" button
+ *   public/cv/<any-name>.pdf                            → "Download CV" buttons (Omar-Sheta-CV.pdf preferred)
  */
 import type { ImageMetadata } from 'astro';
 import fs from 'node:fs';
@@ -22,9 +22,10 @@ const projectImages = import.meta.glob<{ default: ImageMetadata }>(
   { eager: true },
 );
 
-const rootImages = import.meta.glob<{ default: ImageMetadata }>('/src/assets/*.{png,jpg,jpeg,webp,avif}', {
-  eager: true,
-});
+const rootImages = import.meta.glob<{ default: ImageMetadata }>(
+  '/src/assets/*.{png,jpg,jpeg,webp,avif,PNG,JPG,JPEG,WEBP,AVIF}',
+  { eager: true },
+);
 
 type ProjectImageName = 'cover' | 'workflow' | 'poster';
 
@@ -38,9 +39,25 @@ export function projectImage(slug: string, name: ProjectImageName): ImageMetadat
 
 export function headshot(): ImageMetadata | undefined {
   for (const [file, mod] of Object.entries(rootImages)) {
-    if (/\/headshot\.\w+$/.test(file)) return mod.default;
+    if (/\/headshot\.\w+$/i.test(file)) return mod.default;
   }
   return undefined;
+}
+
+/**
+ * The resume PDF in public/cv/, if any.
+ * Prefers the configured name (site.cvPath); otherwise uses the first PDF found,
+ * so "Omar Sheta Resume.pdf" works too. Returns a URL-safe public path.
+ */
+export function cvFile(preferred = '/cv/Omar-Sheta-CV.pdf'): string | undefined {
+  if (publicFileExists(preferred)) return preferred;
+  const dir = path.join(process.cwd(), 'public', 'cv');
+  if (!fs.existsSync(dir)) return undefined;
+  const pdf = fs
+    .readdirSync(dir)
+    .filter((f) => f.toLowerCase().endsWith('.pdf'))
+    .sort()[0];
+  return pdf ? `/cv/${encodeURIComponent(pdf)}` : undefined;
 }
 
 /** True if a file exists in /public (checked at build time). */

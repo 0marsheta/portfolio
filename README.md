@@ -143,8 +143,8 @@ Every image, video and download is **detected automatically by file name**. If t
 | Project cover | `src/assets/projects/<slug>/cover.png` | 1600×1000 |
 | Full workflow screenshot (zoomable) | `src/assets/projects/<slug>/workflow.png` | at least 2400px wide |
 | Video poster | `src/assets/projects/<slug>/poster.png` | 1920×1080 |
-| Headshot | `src/assets/headshot.jpg` | square, at least 800×800 |
-| CV ("Download CV" button) | `public/cv/Omar-Sheta-CV.pdf` | PDF |
+| Headshot | `src/assets/headshot.jpg` | square, at least 800×800 (JPG/PNG/WebP, not HEIC) |
+| CV ("Download CV" buttons in About + Contact) | `public/cv/Omar-Sheta-CV.pdf` (any `.pdf` name works) | PDF, ideally under 2 MB |
 | Workflow download | `public/workflows/<slug>.json` | sanitized n8n export |
 | Demo video (YouTube/Loom) | `video:` in the project's `.md` | Unlisted YouTube ID or Loom share ID |
 | Demo video (self-hosted) | `public/videos/<slug>.mp4` + `video: { provider: mp4, id: "<slug>.mp4" }` | H.264 MP4, 1080p, under ~15 MB |

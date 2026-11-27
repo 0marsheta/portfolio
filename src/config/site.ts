@@ -50,8 +50,9 @@ export const site = {
   availability: 'Remote · flexible scheduling for US and international clients',
 
   /**
-   * Path inside /public. The "Download CV" button only appears once this
-   * file exists. TODO: add public/cv/Omar-Sheta-CV.pdf
+   * Preferred resume path inside /public. Any .pdf in public/cv/ also works.
+   * The "Download CV" buttons (About + Contact) appear only once a PDF exists.
+   * Visitors always download it as "Omar-Sheta-CV.pdf".
    */
   cvPath: '/cv/Omar-Sheta-CV.pdf',
 
