@@ -67,7 +67,7 @@ export const site = {
    * TODO: review and personalize this draft.
    */
   bio: [
-    'I’m an AI & Data Science student who specializes in one thing: turning repetitive business processes into reliable automations. I design workflows in n8n, connect them to LLMs like OpenAI and Claude, and wire them into the tools teams already use, such as CRMs, Google Workspace, Airtable and WhatsApp.',
+    'I’m an AI & Data Science student who specializes in one thing: turning repetitive business processes into reliable automations. I design workflows in n8n, connect them to LLMs like OpenAI and Claude, and wire them into the tools teams already use, such as Gmail, Google Sheets, CRMs and Telegram.',
     'I care about the parts that make an automation safe to depend on: clear prompts, input validation, error handling, retries, and documentation your team can actually read. Every project in this portfolio is one I designed, built and tested myself.',
   ],
 
@@ -75,7 +75,7 @@ export const site = {
   skills: [
     { group: 'Automation', items: ['n8n', 'Webhooks', 'REST APIs', 'Scheduling & queues', 'Error handling'] },
     { group: 'AI', items: ['OpenAI API', 'Claude API', 'AI Agents', 'Prompt design', 'Structured outputs'] },
-    { group: 'Data & tools', items: ['Google Sheets', 'Airtable', 'CRM integrations', 'WhatsApp API', 'Gmail'] },
+    { group: 'Data & tools', items: ['Google Sheets', 'Gmail', 'CRM integrations', 'Airtable', 'Telegram'] },
     { group: 'Code', items: ['Python', 'JavaScript (n8n Code node)', 'JSON', 'SQL basics'] },
   ],
 } as const;
@@ -87,9 +87,7 @@ export const tools: { name: string; icon?: string }[] = [
   { name: 'Claude', icon: 'siClaude' },
   { name: 'Google Sheets', icon: 'siGooglesheets' },
   { name: 'Gmail', icon: 'siGmail' },
-  { name: 'WhatsApp API', icon: 'siWhatsapp' },
   { name: 'Airtable', icon: 'siAirtable' },
-  { name: 'HubSpot', icon: 'siHubspot' },
   { name: 'Telegram', icon: 'siTelegram' },
   { name: 'Python', icon: 'siPython' },
 ];

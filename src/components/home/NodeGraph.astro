@@ -10,15 +10,15 @@ type N = { x: number; y: number; w: number; h: number; label: string; sub: strin
 
 const H = 58;
 const inputs: N[] = [
-  { x: 8, y: 34, w: 138, h: H, label: 'Web form', sub: 'Webhook', icon: 'trigger' },
-  { x: 8, y: 146, w: 138, h: H, label: 'WhatsApp', sub: 'Trigger', icon: 'chat' },
+  { x: 8, y: 34, w: 138, h: H, label: 'Web form', sub: 'Form Trigger', icon: 'trigger' },
+  { x: 8, y: 146, w: 138, h: H, label: 'Website chat', sub: 'Webhook', icon: 'chat' },
   { x: 8, y: 258, w: 138, h: H, label: 'Email', sub: 'Gmail Trigger', icon: 'mail' },
 ];
 const agent: N = { x: 200, y: 136, w: 148, h: 78, label: 'AI Agent', sub: 'Qualify & score', icon: 'ai', hot: true };
 const outputs: N[] = [
-  { x: 402, y: 34, w: 138, h: H, label: 'Update CRM', sub: 'HTTP Request', icon: 'action' },
-  { x: 402, y: 146, w: 138, h: H, label: 'Auto-reply', sub: 'WhatsApp', icon: 'output' },
-  { x: 402, y: 258, w: 138, h: H, label: 'Nurture', sub: 'Wait · Gmail', icon: 'logic' },
+  { x: 402, y: 34, w: 138, h: H, label: 'Update CRM', sub: 'Sub-workflow', icon: 'action' },
+  { x: 402, y: 146, w: 138, h: H, label: 'Auto-reply', sub: 'Gmail', icon: 'output' },
+  { x: 402, y: 258, w: 138, h: H, label: 'Follow-ups', sub: 'Schedule', icon: 'logic' },
 ];
 const subs = [
   { cx: 226, label: 'Model' },

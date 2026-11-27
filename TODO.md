@@ -28,29 +28,33 @@ Tick items off as you go. Run `npm run verify` after each batch.
 Slugs: `ai-lead-management`, `ai-ecommerce-assistant`, `ai-content-automation`
 
 ### Copy: `src/content/projects/<slug>.md`
-- [ ] Read every line of the draft and correct anything that doesn't match what you built
-- [ ] Confirm exact **tools** (which CRM, store platform, approval channel, AI model)
-- [ ] Check that every item in `logic` (retries, validation, error workflow…) really exists in your workflow
-- [ ] Add a real **metric** once measured (uncomment the `metric:` block), e.g. `[X hours saved/week]`
-- [ ] Add measured **results** (see the `# TODO` comment under `results`)
+- [x] Copy rewritten from the tested builds (tools, flow, logic and results match what runs on your n8n)
+- [ ] Read each case study once and adjust wording to your voice
+- [ ] Add a real **metric** once a client uses it (uncomment the `metric:` block), e.g. `[X hours saved/week]`
 
-### Images: `src/assets/projects/<slug>/`
-- [ ] `cover.png`: 1600×1000, clean view of the canvas or a result screen (until then a generated diagram is shown)
+### Images: `src/assets/projects/<slug>/` (screenshot the "[Portfolio] … · Core" workflow in n8n)
+- [ ] `cover.png`: 1600×1000, clean crop of the canvas (until then a generated diagram is shown)
 - [ ] `workflow.png`: full n8n canvas, at least 2400px wide (shows the zoomable screenshot)
 - [ ] `poster.png`: 1920×1080 video poster (only needed with a video)
+- [ ] Same `workflow.png` into `n8n-workflows/<slug>/screenshots/`
 
-### Demo video
-- [ ] Record the screen (no voiceover, on-screen captions only), 1080p, 1–3 minutes
+### Demo video (no voiceover, on-screen captions)
+- [ ] Record each project running with the test data (the test sheets are in your Google Drive)
 - [ ] Upload as **Unlisted** on YouTube (or Loom), then fill in the `video:` block in the `.md` file
-      *or* put `public/videos/<slug>.mp4` and use `provider: mp4`
 
 ### Workflow files
-- [ ] Export from n8n → `n8n-workflows/<slug>/workflow.json`
-- [ ] `cd n8n-workflows && npm run fix && npm run check` → must say **Safe to publish**
-- [ ] Copy the sanitized file to `public/workflows/<slug>.json` → shows "Download workflow JSON"
-- [ ] `n8n-workflows/<slug>/screenshots/workflow.png` (blur any personal data)
-- [ ] Review `n8n-workflows/<slug>/README.md` and resolve its `<!-- TODO -->` notes
-- [ ] After pushing to GitHub: set `githubPublished: true` → shows "View on GitHub"
+- [x] Built, tested and pushed to `n8n-workflows/<slug>/` (sanitized)
+- [x] Core workflow copied to `public/workflows/<slug>.json` → "Download workflow JSON" is live
+- [x] `githubPublished: true` → "View on GitHub" is live
+
+## 3b. n8n go-live (only when you want them running for real)
+
+- [ ] **Telegram (optional):** revoke the token you pasted in chat (@BotFather → `/revoke`), create a "Telegram API" credential in n8n with the new token, send me its name + ID
+- [ ] **Lead intake:** create a Gmail label `portfolio-leads` + a filter that applies it, then turn on "[Portfolio] Lead Mgmt · Intake" and "· Follow-up Schedule"
+- [ ] **Store intake:** Gmail label `portfolio-support`, then turn on "[Portfolio] Store Assistant · Intake"
+- [ ] **Content:** add briefs (status `new`) to the content sheet, then turn on "[Portfolio] Content · Weekly Briefs"
+- [ ] **HubSpot (later):** once you have a company website, follow `n8n-workflows/ai-lead-management/README.md` → "Switching the CRM to HubSpot"
+- [ ] When finished testing: switch off "[Portfolio] Test Runner" and delete the n8n API key (Settings → n8n API)
 
 ## 4. n8n-workflows repo
 

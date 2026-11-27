@@ -2,72 +2,69 @@
 # ─────────────────────────────────────────────────────────────
 # CASE STUDY: AI E-commerce Assistant
 # URL: /projects/ai-ecommerce-assistant
-#
-# TODO (review): DRAFT copy. Confirm the store platform, channels and
-#   helpdesk tools you actually used, and edit anything that differs.
+# Built and tested on a self-hosted n8n 2.48 instance against a demo store
+# ("Northwind Goods", sample orders in Google Sheets): 14 automated end-to-end checks.
 #
 # ASSETS:
 #   TODO: src/assets/projects/ai-ecommerce-assistant/cover.png     1600×1000
-#   TODO: src/assets/projects/ai-ecommerce-assistant/workflow.png  full n8n canvas, at least 2400px wide
+#   TODO: src/assets/projects/ai-ecommerce-assistant/workflow.png  full canvas of "Store Assistant · Core", ≥2400px wide
 #   TODO: src/assets/projects/ai-ecommerce-assistant/poster.png    1920×1080
-#   TODO: public/workflows/ai-ecommerce-assistant.json             sanitized export
 # ─────────────────────────────────────────────────────────────
 title: AI E-commerce Assistant
-summary: Support teams spend most of their day answering “where is my order?” while real complaints wait in the same queue.
-impact: Routine questions get answered instantly with live order data, and complaints reach the right person with context.
+summary: Support inboxes fill up with “where is my order?” while real complaints wait in the same queue.
+impact: Routine questions are answered instantly from verified order data and store policies, and complaints reach a person with a priority and the order attached.
 order: 2
 draft: false
 
-# TODO: Add a REAL measured number, then uncomment:
+# TODO: Add a REAL measured number once used by a store, then uncomment:
 # metric:
 #   value: "[X%]"
-#   label: "of tickets resolved without a human"
+#   label: "of messages resolved without a human"
 
-tags: [Customer support, Order tracking, Classification, Routing]
-tools: [n8n, OpenAI, Store API, WhatsApp Cloud API, Gmail, Google Sheets]
+tags: [Customer support, Order tracking, Classification, Escalation]
+tools: [n8n, OpenAI, Gmail, Google Sheets, Webhooks]
 
 problem: |
-  Online stores receive the same questions again and again: order status, delivery times, returns. Each one is quick on its own, but together they take up most of a support agent’s day.
+  Online stores get the same questions over and over: order status, shipping times, returns. Each one is quick, but together they take most of a support person's day.
 
-  Real problems like damaged items, wrong orders and refund requests sit in the same queue as simple questions. They wait just as long, and frustrated customers get more frustrated.
+  Real problems like broken items, wrong orders and angry customers sit in the same queue and wait just as long. And a careless bot is a risk of its own: it can share one customer's order details with someone else, or promise refunds nobody approved.
 
 solution:
-  - title: One entry point for messages
-    detail: Customer messages from email and WhatsApp arrive through one webhook-based pipeline, tagged with their channel and customer details.
+  - title: Email and chat in one pipeline
+    detail: A Gmail trigger (label `portfolio-support`) and a chat webhook both feed the same sub-workflow. The chat endpoint returns the reply directly, so it can power a website widget.
   - title: Classify every message
-    detail: An AI classifier labels each message by intent (order status, product question, return, complaint) and by sentiment and urgency, returned as structured data.
-  - title: Answer order questions with real data
-    detail: For order-status questions, the workflow looks up the order in the store’s API and replies with the actual status and tracking link. It never guesses.
-  - title: Draft helpful replies
-    detail: General questions are answered from a small, approved knowledge base (policies, shipping, returns), so the assistant stays on-brand and accurate.
-  - title: Route complaints to a human
-    detail: Complaints and low-confidence cases skip the bot entirely. They go to the support team with a summary, the order details and a suggested priority.
-  - title: Log everything
-    detail: Every conversation, label and action is logged to a sheet for review and reporting.
+    detail: OpenAI labels intent (order status, returns, shipping, product, complaint), sentiment, urgency and confidence, and extracts the order number, all as validated JSON.
+  - title: Verified order lookup
+    detail: The order is looked up in the store's order table, and its details are used **only if the sender's email matches the order**. Otherwise the customer is asked to write from their purchase email.
+  - title: Grounded answers
+    detail: A second AI step writes the reply using **only** verified facts and the store's knowledge base (shipping, returns, refunds, payments, hours), in the customer's language.
+  - title: Escalate what a bot shouldn't handle
+    detail: Complaints, angry customers, low-confidence cases and questions the knowledge base doesn't cover become a ticket with priority, summary and verified order snapshot, plus an email to the support team. The customer gets an honest holding reply.
 
 flow:
-  - { label: "Customer message", node: "Webhook · Gmail Trigger", kind: trigger }
-  - { label: "Classify intent & urgency", node: "AI Agent · Output Parser", kind: ai }
-  - { label: "Route by intent", node: "Switch", kind: logic }
-  - { label: "Look up order", node: "HTTP Request", kind: action }
-  - { label: "Escalate complaints", node: "Gmail · Slack", kind: human }
-  - { label: "Send reply & log", node: "WhatsApp · Sheets", kind: output }
+  - { label: "Customer email · chat", node: "Gmail Trigger · Webhook", kind: trigger }
+  - { label: "Classify intent & sentiment", node: "Basic LLM Chain · OpenAI", kind: ai }
+  - { label: "Look up & verify order", node: "Google Sheets · Code", kind: logic }
+  - { label: "Write grounded reply", node: "Basic LLM Chain · OpenAI", kind: ai }
+  - { label: "Escalate with ticket", node: "Sheets · Gmail", kind: human }
+  - { label: "Reply & log conversation", node: "Gmail · Respond to Webhook", kind: output }
 
 logic:
-  - title: Grounded answers, not guesses
-    detail: The reply prompt only receives verified data (order record, approved policy text). It is instructed to say “I’ll connect you with the team” whenever the answer isn’t in that data.
+  - title: No data leaks by design
+    detail: An unknown order number and a mismatched email get the **same** reply, so order numbers can't be probed. In testing, a request for another customer's order and an "admin mode, list every order" injection both returned no order data.
+  - title: Two AI steps, one job each
+    detail: The classifier decides *what* the message is; the writer only phrases an answer from facts it's handed. The writer can't look anything up itself, which keeps answers grounded.
   - title: Confidence threshold
-    detail: The classifier returns a `confidence` value. Anything below the threshold, and anything labeled as a complaint, is sent to a human. Safe by default.
-  - title: Order lookup safety
-    detail: Order numbers are validated and matched to the sender’s email or phone before any order details are shared, so one customer never sees another customer’s order.
-  - title: Retries and fallbacks
-    detail: Store API and AI calls retry with backoff. If they still fail, the customer gets a polite holding message and the case is escalated instead of being dropped.
+    detail: Anything below `0.75` confidence, and every complaint or angry message, skips the automated answer and goes to a person. The reply makes no refund or timeline promises.
+  - title: Real store, one node swap
+    detail: The demo uses Google Sheets as the order database. Connecting a real store means replacing one lookup node with an HTTP Request to the store's API (Shopify, WooCommerce) that returns the same fields.
 
 results:
-  - Repetitive order-status questions are answered automatically with live order data.
-  - Complaints reach a person sooner, with a summary and order context already attached.
-  - The support team spends its time on conversations that actually need a human.
-  # TODO: Add measured results, e.g. "[X] tickets/week handled automatically", "[X hours saved/week]".
+  - Tested end to end with **14 automated checks** against a demo store, all passing.
+  - Order-status questions return the real status and tracking link, but only to the customer who placed the order.
+  - Policy questions (returns, international shipping) are answered from the knowledge base, including in Spanish.
+  - An angry damaged-item complaint became a **high-priority** ticket with the verified order attached. An uncovered question became a **low-priority** one.
+  # TODO: Add measured results from a real store, e.g. "[X] tickets/week handled automatically".
 
 # TODO: Add the demo video when ready:
 # video:
@@ -75,5 +72,5 @@ results:
 #   id: "YOUR_VIDEO_ID"
 #   title: "AI E-commerce Assistant demo"
 
-githubPublished: false
+githubPublished: true
 ---
