@@ -1,0 +1,403 @@
+---
+/**
+ * Contact form. Submits JSON to /api/contact (see api/contact.ts).
+ * - Client-side validation mirrors the server rules (the server is the source of truth)
+ * - Loading, success and error states, all announced to screen readers
+ * - Honeypot field for bots; no credentials or webhook URLs in the browser
+ * - Prefills the description from ?topic=<project title> (used by case-study CTAs)
+ */
+import { site } from '@/config/site';
+import { withBase } from '@/lib/url';
+import Icon from '@/components/ui/Icon.astro';
+
+const budgets = [
+  { value: 'under-1k', label: 'Under $1,000' },
+  { value: '1k-3k', label: '$1,000 – $3,000' },
+  { value: '3k-7.5k', label: '$3,000 – $7,500' },
+  { value: '7.5k-plus', label: '$7,500+' },
+  { value: 'not-sure', label: 'Not sure yet' },
+];
+
+const input =
+  'mt-2 block w-full rounded-xl border border-line-strong bg-bg/60 px-4 py-3 text-base text-fg sm:text-[0.95rem] placeholder:text-subtle transition-[border-color,box-shadow] hover:border-fg/25 focus:border-accent focus:shadow-[0_0_0_4px_var(--accent-soft)] focus-visible:outline-none aria-[invalid=true]:border-danger! aria-[invalid=true]:focus:shadow-[0_0_0_4px_color-mix(in_oklab,var(--danger)_22%,transparent)]';
+const label = 'text-sm font-medium text-fg';
+const errorCls = 'mt-1.5 hidden items-center gap-1.5 text-sm text-danger [&.is-shown]:flex';
+---
+
+<div class="relative" data-contact>
+  <form
+    class="space-y-5"
+    novalidate
+    data-contact-form
+    data-endpoint={withBase('/api/contact')}
+    aria-describedby="contact-form-note"
+  >
+    <div class="grid gap-5 sm:grid-cols-2">
+      <div>
+        <label for="cf-name" class={label}>Full name <span class="text-accent-text" aria-hidden="true">*</span></label>
+        <input
+          id="cf-name"
+          name="name"
+          type="text"
+          autocomplete="name"
+          required
+          minlength="2"
+          maxlength="100"
+          class={input}
+          placeholder="Jane Smith"
+          aria-describedby="cf-name-error"
+        />
+        <p id="cf-name-error" class={errorCls} data-error-for="name"></p>
+      </div>
+      <div>
+        <label for="cf-email" class={label}>Email address <span class="text-accent-text" aria-hidden="true">*</span></label>
+        <input
+          id="cf-email"
+          name="email"
+          type="email"
+          autocomplete="email"
+          inputmode="email"
+          required
+          maxlength="254"
+          class={input}
+          placeholder="jane@company.com"
+          aria-describedby="cf-email-error"
+        />
+        <p id="cf-email-error" class={errorCls} data-error-for="email"></p>
+      </div>
+    </div>
+
+    <div class="grid gap-5 sm:grid-cols-2">
+      <div>
+        <label for="cf-company" class={label}>Company <span class="font-normal text-subtle">(optional)</span></label>
+        <input
+          id="cf-company"
+          name="company"
+          type="text"
+          autocomplete="organization"
+          maxlength="120"
+          class={input}
+          placeholder="Acme Inc."
+          aria-describedby="cf-company-error"
+        />
+        <p id="cf-company-error" class={errorCls} data-error-for="company"></p>
+      </div>
+      <div>
+        <label for="cf-budget" class={label}>Estimated budget <span class="text-accent-text" aria-hidden="true">*</span></label>
+        <div class="relative">
+          <select id="cf-budget" name="budget" required class:list={[input, 'appearance-none pr-10']} aria-describedby="cf-budget-error">
+            <option value="" disabled selected>Select a range</option>
+            {budgets.map((b) => <option value={b.value}>{b.label}</option>)}
+          </select>
+          <svg
+            class="pointer-events-none absolute top-1/2 right-4 mt-1 size-4 -translate-y-1/2 text-subtle"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg
+          >
+        </div>
+        <p id="cf-budget-error" class={errorCls} data-error-for="budget"></p>
+      </div>
+    </div>
+
+    <div>
+      <div class="flex items-baseline justify-between gap-3">
+        <label for="cf-description" class={label}>
+          Project description <span class="text-accent-text" aria-hidden="true">*</span>
+        </label>
+        <span class="font-mono text-xs text-subtle" data-counter aria-hidden="true">0 / 5000</span>
+      </div>
+      <textarea
+        id="cf-description"
+        name="description"
+        rows="6"
+        required
+        minlength="20"
+        maxlength="5000"
+        class:list={[input, 'resize-y leading-relaxed']}
+        placeholder="What process do you want to automate? Which tools do you use today, and what would “done” look like?"
+        aria-describedby="cf-description-hint cf-description-error"></textarea>
+      <p id="cf-description-hint" class="mt-1.5 text-xs text-subtle">At least 20 characters. The more detail, the better my reply.</p>
+      <p id="cf-description-error" class={errorCls} data-error-for="description"></p>
+    </div>
+
+    <!-- Honeypot: hidden from people and screen readers; bots fill it. -->
+    <div class="absolute -left-[9999px] h-px w-px overflow-hidden" aria-hidden="true">
+      <label for="cf-website">Website</label>
+      <input id="cf-website" name="website" type="text" tabindex="-1" autocomplete="off" />
+    </div>
+
+    <!-- Error banner -->
+    <div
+      class="hidden gap-3 rounded-xl border border-danger/40 bg-danger/10 p-4 text-sm [&.is-shown]:flex"
+      role="alert"
+      data-form-error
+    >
+      <svg class="mt-0.5 size-4 shrink-0 text-danger" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"
+        ><circle cx="12" cy="12" r="9"></circle><path d="M12 8v5M12 16.5v.01"></path></svg
+      >
+      <div>
+        <p class="font-medium text-fg" data-form-error-title>Something went wrong.</p>
+        <p class="mt-1 text-muted">
+          <span data-form-error-text></span>{' '}You can also email me directly at{' '}<button
+            type="button"
+            class="font-medium text-accent-text underline underline-offset-2"
+            data-copy-email
+            data-email={site.email}
+            title="Copy email address">{site.email}</button
+          >.
+        </p>
+      </div>
+    </div>
+
+    <div class="flex flex-col-reverse gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <p id="contact-form-note" class="text-xs text-subtle">
+        Your details are only used to reply to you. No newsletters, no sharing.
+      </p>
+      <button
+        type="submit"
+        class="group inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-full bg-accent px-6 text-[0.95rem] font-medium text-on-accent transition-[box-shadow,filter,transform] duration-200 hover:shadow-[0_0_0_4px_var(--accent-soft),0_8px_24px_-8px_var(--accent)] hover:brightness-105 active:scale-[0.98] disabled:cursor-wait disabled:opacity-80 disabled:hover:shadow-none"
+        data-submit
+      >
+        <svg
+          class="hidden size-4 animate-spin motion-reduce:animate-none [.is-loading_&]:block"
+          viewBox="0 0 24 24"
+          fill="none"
+          aria-hidden="true"
+          ><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-opacity="0.25" stroke-width="3"></circle><path
+            d="M21 12a9 9 0 0 0-9-9"
+            stroke="currentColor"
+            stroke-width="3"
+            stroke-linecap="round"></path></svg
+        >
+        <span data-submit-label>Send message</span>
+        <Icon name="arrow-right" size={16} class="transition-transform group-hover:translate-x-0.5 [.is-loading_&]:hidden" />
+      </button>
+    </div>
+  </form>
+
+  <!-- Success state -->
+  <div class="hidden flex-col items-start py-6 [&.is-shown]:flex" data-form-success>
+    <span class="flex size-12 items-center justify-center rounded-full bg-accent text-on-accent shadow-[0_0_0_8px_var(--accent-soft)]">
+      <Icon name="check" size={22} strokeWidth={2.25} />
+    </span>
+    <h3 class="mt-6 text-2xl font-semibold tracking-tight" tabindex="-1" data-success-title>Message sent. Thank you!</h3>
+    <p class="mt-3 max-w-md text-muted">
+      I read every message personally and will reply to <span class="font-medium text-fg" data-success-email></span> with
+      questions or a short plan for your project.
+    </p>
+    <button
+      type="button"
+      class="mt-8 inline-flex h-11 items-center justify-center gap-2 rounded-full border border-line-strong bg-surface px-5 text-sm font-medium text-fg transition-colors hover:border-fg/30 hover:bg-surface-2"
+      data-form-reset
+    >
+      Send another message
+    </button>
+  </div>
+
+  <!-- Polite live region for status updates -->
+  <p class="sr-only" aria-live="polite" data-form-status></p>
+</div>
+
+<script>
+  type FieldName = 'name' | 'email' | 'company' | 'budget' | 'description';
+
+  // Mirrors api/contact.ts (server is the source of truth).
+  const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+  const BUDGETS = ['under-1k', '1k-3k', '3k-7.5k', '7.5k-plus', 'not-sure'];
+  const rules: Record<FieldName, (v: string) => string> = {
+    name: (v) => (v.length < 2 ? 'Please enter your full name.' : v.length > 100 ? 'Please keep your name under 100 characters.' : ''),
+    email: (v) => (!v ? 'Please enter your email address.' : !EMAIL_RE.test(v) || v.length > 254 ? 'Please enter a valid email address.' : ''),
+    company: (v) => (v.length > 120 ? 'Please keep the company name under 120 characters.' : ''),
+    budget: (v) => (BUDGETS.includes(v) ? '' : 'Please choose an estimated budget.'),
+    description: (v) =>
+      v.length < 20
+        ? `Please describe your project in at least 20 characters (${20 - v.length} more).`
+        : v.length > 5000
+          ? 'Please keep the description under 5000 characters.'
+          : '',
+  };
+
+  const ERROR_COPY: Record<string, [string, string]> = {
+    not_configured: ['The contact form isn’t connected yet.', 'Sorry about that.'],
+    upstream: ['I couldn’t receive your message right now.', 'Please try again in a minute.'],
+    rate_limited: ['Too many messages in a short time.', 'Please wait a few minutes and try again.'],
+    network: ['You seem to be offline, or the connection dropped.', 'Check your connection and try again.'],
+    timeout: ['The request took too long.', 'Please try again.'],
+    default: ['Something went wrong.', 'Please try again.'],
+  };
+
+  const root = document.querySelector<HTMLElement>('[data-contact]');
+  const form = root?.querySelector<HTMLFormElement>('[data-contact-form]');
+
+  if (root && form) {
+    const fields = Object.fromEntries(
+      (Object.keys(rules) as FieldName[]).map((n) => [n, form.elements.namedItem(n) as HTMLInputElement]),
+    ) as Record<FieldName, HTMLInputElement>;
+    const submitBtn = form.querySelector<HTMLButtonElement>('[data-submit]')!;
+    const submitLabel = form.querySelector<HTMLElement>('[data-submit-label]')!;
+    const errorBox = form.querySelector<HTMLElement>('[data-form-error]')!;
+    const success = root.querySelector<HTMLElement>('[data-form-success]')!;
+    const status = root.querySelector<HTMLElement>('[data-form-status]')!;
+    const counter = form.querySelector<HTMLElement>('[data-counter]')!;
+    const touched = new Set<FieldName>();
+    let sending = false;
+
+    const value = (n: FieldName) => fields[n].value.trim();
+
+    const showFieldError = (n: FieldName, msg: string) => {
+      const el = form.querySelector<HTMLElement>(`[data-error-for="${n}"]`)!;
+      el.textContent = msg;
+      el.classList.toggle('is-shown', !!msg);
+      fields[n].setAttribute('aria-invalid', msg ? 'true' : 'false');
+    };
+    const check = (n: FieldName) => {
+      const msg = rules[n](value(n));
+      showFieldError(n, msg);
+      return !msg;
+    };
+    const updateCounter = () => {
+      const len = fields.description.value.length;
+      counter.textContent = `${len} / 5000`;
+      counter.classList.toggle('text-danger', len > 5000);
+    };
+
+    // Prefill from ?topic=… (case-study "Start a project" buttons)
+    const topic = new URLSearchParams(location.search).get('topic');
+    if (topic && !fields.description.value) {
+      fields.description.value = `I'm interested in a system like your “${topic.slice(0, 120)}” project.\n\n`;
+      updateCounter();
+    }
+
+    (Object.keys(fields) as FieldName[]).forEach((n) => {
+      fields[n].addEventListener('blur', () => {
+        if (value(n) || touched.has(n)) {
+          touched.add(n);
+          check(n);
+        }
+      });
+      fields[n].addEventListener(n === 'budget' ? 'change' : 'input', () => {
+        if (n === 'description') updateCounter();
+        if (touched.has(n) || fields[n].getAttribute('aria-invalid') === 'true') check(n);
+      });
+    });
+
+    const setLoading = (on: boolean) => {
+      sending = on;
+      form.classList.toggle('is-loading', on);
+      submitBtn.disabled = on;
+      submitBtn.setAttribute('aria-busy', String(on));
+      submitLabel.textContent = on ? 'Sending…' : 'Send message';
+    };
+
+    const showError = (code: string) => {
+      const [title, text] = ERROR_COPY[code] ?? ERROR_COPY.default;
+      errorBox.querySelector('[data-form-error-title]')!.textContent = title;
+      errorBox.querySelector('[data-form-error-text]')!.textContent = text;
+      errorBox.classList.add('is-shown');
+    };
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (sending) return;
+      errorBox.classList.remove('is-shown');
+
+      const names = Object.keys(rules) as FieldName[];
+      names.forEach((n) => touched.add(n));
+      const invalid = names.filter((n) => !check(n));
+      if (invalid.length) {
+        fields[invalid[0]].focus();
+        status.textContent = `Please fix ${invalid.length} field${invalid.length > 1 ? 's' : ''}.`;
+        return;
+      }
+
+      setLoading(true);
+      status.textContent = 'Sending your message…';
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 15000);
+
+      try {
+        const res = await fetch(form.dataset.endpoint!, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify({
+            name: value('name'),
+            email: value('email'),
+            company: value('company'),
+            budget: value('budget'),
+            description: value('description'),
+            website: (form.elements.namedItem('website') as HTMLInputElement).value,
+            page: location.pathname + location.search,
+          }),
+          signal: controller.signal,
+        });
+        const data = await res.json().catch(() => ({}) as { ok?: boolean; error?: string; fields?: Record<string, string> });
+
+        if (res.ok && data.ok) {
+          root.querySelector('[data-success-email]')!.textContent = value('email');
+          form.classList.add('hidden');
+          success.classList.add('is-shown');
+          status.textContent = 'Message sent. Thank you!';
+          success.querySelector<HTMLElement>('[data-success-title]')!.focus();
+          return;
+        }
+        if (res.status === 400 && data.fields && Object.keys(data.fields).length) {
+          const first = Object.keys(data.fields)[0] as FieldName;
+          for (const [n, msg] of Object.entries(data.fields)) showFieldError(n as FieldName, String(msg));
+          fields[first]?.focus();
+          status.textContent = 'Please fix the highlighted fields.';
+          return;
+        }
+        // 404/405 → no API on this host (e.g. GitHub Pages)
+        showError(res.status === 404 || res.status === 405 ? 'not_configured' : (data.error ?? 'default'));
+      } catch (err) {
+        showError((err as Error).name === 'AbortError' ? 'timeout' : 'network');
+      } finally {
+        clearTimeout(timer);
+        setLoading(false);
+      }
+    });
+
+    root.querySelector('[data-form-reset]')?.addEventListener('click', () => {
+      form.reset();
+      touched.clear();
+      (Object.keys(fields) as FieldName[]).forEach((n) => showFieldError(n, ''));
+      updateCounter();
+      success.classList.remove('is-shown');
+      form.classList.remove('hidden');
+      fields.name.focus();
+    });
+  }
+
+  // "Copy email" buttons (used in the form error and the contact links)
+  document.querySelectorAll<HTMLButtonElement>('[data-copy-email]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const email = btn.dataset.email ?? btn.textContent!.trim();
+      const label = btn.querySelector<HTMLElement>('[data-copy-label]');
+      try {
+        await navigator.clipboard.writeText(email);
+        if (label) {
+          const prev = label.textContent;
+          label.textContent = 'Copied!';
+          setTimeout(() => (label.textContent = prev), 1800);
+        }
+        const s = document.querySelector('[data-form-status]');
+        if (s) s.textContent = 'Email address copied to clipboard.';
+      } catch {
+        // Clipboard blocked: select just the address so the user can copy it manually
+        const target = btn.querySelector('[data-email-text]') ?? btn;
+        const range = document.createRange();
+        range.selectNodeContents(target);
+        getSelection()?.removeAllRanges();
+        getSelection()?.addRange(range);
+        if (label) {
+          const prev = label.textContent;
+          label.textContent = 'Press Ctrl+C';
+          setTimeout(() => (label.textContent = prev), 2500);
+        }
+      }
+    });
+  });
+</script>

@@ -5,7 +5,6 @@
  */
 import { site, nav } from '@/config/site';
 import { withBase } from '@/lib/url';
-import { mailto } from '@/lib/links';
 import Logo from '@/components/ui/Logo.astro';
 import ThemeToggle from './ThemeToggle.astro';
 import Icon from '@/components/ui/Icon.astro';
@@ -41,7 +40,7 @@ import Icon from '@/components/ui/Icon.astro';
     <div class="flex items-center gap-2">
       <ThemeToggle />
       <a
-        href={mailto()}
+        href={withBase('/#contact')}
         class="hidden h-9 items-center gap-1.5 rounded-full bg-accent px-4 text-sm font-medium text-on-accent transition hover:brightness-105 sm:inline-flex"
       >
         Hire me
@@ -75,8 +74,9 @@ import Icon from '@/components/ui/Icon.astro';
         }
       </ul>
       <a
-        href={mailto()}
+        href={withBase('/#contact')}
         class="mt-4 inline-flex h-11 w-full items-center justify-center rounded-full bg-accent text-sm font-medium text-on-accent"
+        data-menu-link
       >
         Hire me
       </a>

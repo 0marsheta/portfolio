@@ -7,7 +7,8 @@ Built with **Astro 7 + Tailwind CSS 4 + TypeScript**, fully static, with almost 
 - 📄 A case study page for each project, generated from one Markdown file
 - 🌗 Dark by default, with a light-mode toggle
 - 🔒 Workflow JSON files are scanned for secrets before every build
-- ⚡ Lighthouse (local production build): 100 Accessibility, Best Practices and SEO on all pages tested; Performance 97–100
+- 📨 Contact form with validation, spam protection and a secure server-side endpoint that forwards to n8n
+- ⚡ Lighthouse (local production build): 100 Accessibility, Best Practices and SEO on every page tested. Check Performance on the live site with [PageSpeed Insights](https://pagespeed.web.dev/); local runs on a busy laptop are noisy.
 
 ---
 
@@ -22,8 +23,9 @@ Built with **Astro 7 + Tailwind CSS 4 + TypeScript**, fully static, with almost 
 7. [Deploy to GitHub Pages (alternative)](#7-deploy-to-github-pages-alternative)
 8. [Custom domain later](#8-custom-domain-later)
 9. [Publish the n8n-workflows repo](#9-publish-the-n8n-workflows-repo)
-10. [Commands](#10-commands)
-11. [Design system](#11-design-system)
+10. [Contact form setup](#10-contact-form-setup)
+11. [Commands](#11-commands)
+12. [Design system](#12-design-system)
 
 ---
 
@@ -59,7 +61,7 @@ portfolio/
 │  │  ├─ headshot.jpg           ← (add) About photo
 │  │  └─ projects/<slug>/       ← (add) cover.png, workflow.png, poster.png
 │  ├─ components/
-│  │  ├─ home/                  ← Hero, NodeGraph, TrustStrip, Work, Services, Process, About, Contact
+│  │  ├─ home/                  ← Hero, NodeGraph, TrustStrip, Work, Services, Process, About, Contact, ContactForm
 │  │  ├─ project/               ← ProjectCard, ProjectArt, FlowDiagram, WorkflowShot (lightbox), VideoEmbed
 │  │  ├─ layout/                ← Header, Footer, SEO, ThemeToggle
 │  │  └─ ui/                    ← Button, Icon, Logo, SectionHeader, CtaBand
@@ -67,6 +69,7 @@ portfolio/
 │  ├─ lib/                      ← helpers (assets detection, projects, links, OG images)
 │  ├─ pages/                    ← routes: /, /projects/[slug], /404, /og/*.png, /robots.txt
 │  └─ styles/global.css         ← design tokens (colors, fonts), light + dark
+├─ api/contact.ts               ← contact form endpoint (Vercel Function). See section 10
 ├─ public/
 │  ├─ cv/                       ← (add) Omar-Sheta-CV.pdf
 │  ├─ workflows/                ← (add) <slug>.json  sanitized n8n exports
@@ -203,6 +206,8 @@ The workflow sets the `/portfolio` base path automatically. If you later use a c
 
 > Use **one** host as your main link. Vercel is recommended. If you use both, that's fine, but share only one URL.
 
+> ⚠️ **GitHub Pages can't run server code**, so the contact form can't send messages there. It shows a friendly error with your email address instead. Use Vercel if you want the form to work.
+
 ---
 
 ## 8. Custom domain later
@@ -238,7 +243,44 @@ Read `n8n-workflows/SECURITY.md` once. It explains what n8n exports can leak and
 
 ---
 
-## 10. Commands
+## 10. Contact form setup
+
+Every "Hire me" and "Start a project" button scrolls to the contact form (`/#contact`). On case-study pages, "Start a project" also prefills the description with that project's name.
+
+**How it works**
+
+```
+Browser form ──POST JSON──▶ /api/contact (Vercel Function, api/contact.ts)
+                               • validates every field (server is the source of truth)
+                               • honeypot field + same-origin check + rate limit (5 per 10 min per IP)
+                               • 20 KB body limit, 10 s timeout
+                            ──POST + X-Webhook-Secret──▶ your n8n webhook ──▶ email to you
+```
+
+The n8n webhook URL and secret are **only** stored as server-side environment variables. They never appear in the page source.
+
+**One-time setup (required for the form to deliver messages):**
+
+1. In n8n, import `n8n-workflows/portfolio-contact-form/workflow.json` and follow its README (Header Auth credential, Gmail node, activate).
+2. In Vercel → your project → **Settings → Environment Variables**, add for *Production* and *Preview*:
+
+   | Name | Value |
+   | --- | --- |
+   | `CONTACT_WEBHOOK_URL` | the n8n webhook **Production URL** |
+   | `CONTACT_WEBHOOK_SECRET` | a long random string (the same value as the n8n Header Auth credential) |
+
+3. **Redeploy** (Deployments → ⋯ → Redeploy). Environment variables only apply to new deployments.
+4. Send yourself a test message from the live site.
+
+Until step 2 is done, the form shows "The contact form isn’t connected yet" with your email address as a fallback. Nothing breaks.
+
+**Test it locally:** copy `.env.example` to `.env`, fill in the two `CONTACT_` values, and run `npm run dev`. The dev server runs the same `api/contact.ts` handler. `.env` is git-ignored.
+
+**Change the fields or budget ranges:** edit `api/contact.ts` (server rules) **and** `src/components/home/ContactForm.astro` (form and client-side checks). Keep them in sync.
+
+---
+
+## 11. Commands
 
 | Command | What it does |
 | --- | --- |
@@ -253,7 +295,7 @@ Read `n8n-workflows/SECURITY.md` once. It explains what n8n exports can leak and
 
 ---
 
-## 11. Design system
+## 12. Design system
 
 - **Accent: warm coral `#FF6A4D`.** It nods to n8n's color family without copying it, and stands apart from the electric violet most AI sites use. It reads as warm and practical: "business systems", not "AI hype". Text variants keep WCAG AA contrast: `#FF7A5E` on dark (7.7:1) and `#C2401F` on light (4.9:1). Buttons use dark text on coral (6.9:1).
 - **Type:** Geist (interface) and Geist Mono (labels, tags, code), self-hosted with the main font preloaded.
@@ -263,7 +305,7 @@ Read `n8n-workflows/SECURITY.md` once. It explains what n8n exports can leak and
 
 ### Performance notes
 
-- Under 5 KB of JavaScript per page, before compression (theme toggle, menu, scroll reveal, lightbox, video loading).
+- About 10 KB of JavaScript on the home page and under 5 KB on case studies, before compression (contact form, theme toggle, menu, scroll reveal, lightbox, video loading).
 - The YouTube/Loom player loads only after a click, so the page stays fast.
 - Images are converted to responsive WebP/AVIF at build time.
 - Open Graph images (`/og/*.png`) are generated at build time for every project.

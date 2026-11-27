@@ -6,7 +6,7 @@
 import Icon from '@/components/ui/Icon.astro';
 import type { IconName } from '@/lib/icons';
 import SectionHeader from '@/components/ui/SectionHeader.astro';
-import { mailto } from '@/lib/links';
+import { withBase } from '@/lib/url';
 
 const services: { icon: IconName; title: string; body: string; examples: string[] }[] = [
   {
@@ -46,7 +46,7 @@ const services: { icon: IconName; title: string; body: string; examples: string[
         lead="If your team does the same steps every day, those steps can usually be automated, and AI can handle the judgment calls that used to need a person."
       />
       <a
-        href={mailto('Can this be automated?')}
+        href={withBase('/#contact')}
         class="group inline-flex shrink-0 items-center gap-1.5 text-sm font-medium text-accent-text"
         data-reveal
       >

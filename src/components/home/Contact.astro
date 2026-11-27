@@ -1,83 +1,128 @@
 ---
 /**
- * Contact / final CTA.
+ * Contact section: the destination of every "Hire me" / "Start a project" button.
+ * Left: pitch, what happens next, direct links. Right: the contact form.
  * - "Book a call" shows only when site.calendly is set.
  * - "Download CV" shows only when public/cv/Omar-Sheta-CV.pdf exists.
  */
 import { site } from '@/config/site';
-import { mailto, githubProfile } from '@/lib/links';
+import { githubProfile } from '@/lib/links';
 import { publicFileExists } from '@/lib/assets';
 import Button from '@/components/ui/Button.astro';
 import Icon from '@/components/ui/Icon.astro';
+import ContactForm from './ContactForm.astro';
 
 const hasCv = publicFileExists(site.cvPath);
-const links = [
-  { label: 'Email', value: site.email, href: mailto(), icon: 'mail' as const, external: false },
-  { label: 'LinkedIn', value: 'in/0mar-sheta', href: site.linkedin, icon: 'linkedin' as const, external: true },
-  { label: 'GitHub', value: `@${site.github.username}`, href: githubProfile, icon: 'github' as const, external: true },
+
+const steps = [
+  'I read every message personally.',
+  'I reply with questions or a short plan for your project.',
+  'If it’s a good fit, we schedule a call to scope it together.',
 ];
+
+const links = [
+  { label: 'LinkedIn', value: 'in/0mar-sheta', href: site.linkedin, icon: 'linkedin' as const },
+  { label: 'GitHub', value: `@${site.github.username}`, href: githubProfile, icon: 'github' as const },
+];
+const rowCls = 'group flex w-full items-center gap-4 p-4 text-left transition-colors hover:bg-surface-2/60';
+const iconCls =
+  'flex size-10 shrink-0 items-center justify-center rounded-xl border border-line bg-surface text-muted group-hover:text-fg';
 ---
 
 <section id="contact" class="relative isolate overflow-hidden py-20 sm:py-28" aria-labelledby="contact-title">
-  <div class="absolute bottom-[-14rem] left-1/2 -z-10 h-[30rem] w-[60rem] -translate-x-1/2 bg-[radial-gradient(closest-side,var(--accent-soft),transparent)]" aria-hidden="true"></div>
+  <div
+    class="absolute bottom-[-14rem] left-1/2 -z-10 h-[30rem] w-[60rem] -translate-x-1/2 bg-[radial-gradient(closest-side,var(--accent-soft),transparent)]"
+    aria-hidden="true"
+  >
+  </div>
   <div class="container-x">
-    <div class="card relative overflow-hidden p-8 sm:p-12 lg:p-16" data-reveal>
-      <div class="dot-grid absolute inset-0 -z-10 opacity-60 [mask-image:linear-gradient(to_bottom,black,transparent)]"></div>
-      <div class="grid gap-12 lg:grid-cols-[1.2fr_1fr] lg:items-center">
-        <div>
+    <div class="card relative overflow-hidden" data-reveal>
+      <div
+        class="dot-grid absolute inset-0 -z-10 opacity-60 [mask-image:linear-gradient(to_bottom,black,transparent)]"
+        aria-hidden="true"
+      >
+      </div>
+      <div class="grid lg:grid-cols-[0.9fr_1.1fr]">
+        <!-- Pitch -->
+        <div class="p-7 sm:p-10 lg:border-r lg:border-line lg:p-12">
           <p class="eyebrow">Let’s work together</p>
-          <h2 id="contact-title" class="section-title mt-3 sm:text-5xl">Have a process that eats hours every week?</h2>
-          <p class="section-lead">
-            Tell me what your team does by hand today. I’ll reply with how I would automate it, what it takes, and whether
-            it’s worth automating at all.
+          <h2 id="contact-title" class="section-title mt-3">Have a process that eats hours every week?</h2>
+          <p class="mt-4 text-muted text-pretty sm:text-lg">
+            Tell me what your team does by hand today. I’ll reply with how I would automate it, what it takes, and
+            whether it’s worth automating at all.
           </p>
-          <div class="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-            <Button href={mailto()} size="lg" iconLeft="mail">Email me</Button>
+
+          <ol class="mt-8 space-y-3">
             {
-              site.calendly && (
-                <Button href={site.calendly} variant="secondary" size="lg" iconLeft="calendar" external>
-                  Book a call
-                </Button>
-              )
+              steps.map((s, i) => (
+                <li class="flex gap-3 text-sm">
+                  <span class="flex size-6 shrink-0 items-center justify-center rounded-full border border-line-strong font-mono text-[0.7rem] text-accent-text">
+                    {i + 1}
+                  </span>
+                  <span class="pt-0.5 text-muted">{s}</span>
+                </li>
+              ))
             }
+          </ol>
+
+          {
+            (site.calendly || hasCv) && (
+              <div class="mt-8 flex flex-wrap gap-3">
+                {site.calendly && (
+                  <Button href={site.calendly} variant="secondary" iconLeft="calendar" external>
+                    Book a call
+                  </Button>
+                )}
+                {hasCv && (
+                  <Button href={site.cvPath} variant="secondary" iconLeft="download" download="Omar-Sheta-CV.pdf">
+                    Download CV
+                  </Button>
+                )}
+              </div>
+            )
+          }
+
+          <ul class="mt-8 divide-y divide-line overflow-hidden rounded-2xl border border-line bg-bg/40">
+            <li>
+              <button type="button" class:list={[rowCls, 'cursor-copy']} data-copy-email data-email={site.email}>
+                <span class={iconCls}><Icon name="mail" size={17} /></span>
+                <span class="min-w-0 flex-1">
+                  <span class="block font-mono text-[0.7rem] tracking-wider text-subtle uppercase">Email</span>
+                  <span class="block truncate text-[0.95rem]" data-email-text>{site.email}</span>
+                </span>
+                <span class="shrink-0 font-mono text-xs text-subtle group-hover:text-fg" data-copy-label>Copy</span>
+              </button>
+            </li>
             {
-              hasCv && (
-                <Button href={site.cvPath} variant="secondary" size="lg" iconLeft="download" download="Omar-Sheta-CV.pdf">
-                  Download CV
-                </Button>
-              )
+              links.map((l) => (
+                <li>
+                  <a href={l.href} target="_blank" rel="noopener noreferrer" class={rowCls}>
+                    <span class={iconCls}>
+                      <Icon name={l.icon} size={17} />
+                    </span>
+                    <span class="min-w-0 flex-1">
+                      <span class="block font-mono text-[0.7rem] tracking-wider text-subtle uppercase">{l.label}</span>
+                      <span class="block truncate text-[0.95rem]">{l.value}</span>
+                    </span>
+                    <Icon
+                      name="arrow-up-right"
+                      size={16}
+                      class="text-subtle transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-fg"
+                    />
+                    <span class="sr-only">(opens in a new tab)</span>
+                  </a>
+                </li>
+              ))
             }
-          </div>
+          </ul>
         </div>
 
-        <ul class="divide-y divide-line rounded-2xl border border-line bg-bg/40">
-          {
-            links.map((l) => (
-              <li>
-                <a
-                  href={l.href}
-                  target={l.external ? '_blank' : undefined}
-                  rel={l.external ? 'noopener noreferrer' : undefined}
-                  class="group flex items-center gap-4 p-5 transition-colors hover:bg-surface-2/60"
-                >
-                  <span class="flex size-10 shrink-0 items-center justify-center rounded-xl border border-line bg-surface text-muted group-hover:text-fg">
-                    <Icon name={l.icon} size={17} />
-                  </span>
-                  <span class="min-w-0 flex-1">
-                    <span class="block font-mono text-[0.7rem] tracking-wider text-subtle uppercase">{l.label}</span>
-                    <span class="block truncate text-[0.95rem]">{l.value}</span>
-                  </span>
-                  <Icon
-                    name="arrow-up-right"
-                    size={16}
-                    class="text-subtle transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-fg"
-                  />
-                  {l.external && <span class="sr-only">(opens in a new tab)</span>}
-                </a>
-              </li>
-            ))
-          }
-        </ul>
+        <!-- Form -->
+        <div class="border-t border-line bg-surface/60 p-7 sm:p-10 lg:border-t-0 lg:p-12">
+          <h3 class="text-lg font-semibold tracking-tight">Start a project</h3>
+          <p class="mt-1 mb-7 text-sm text-muted">Fields marked <span class="text-accent-text">*</span> are required.</p>
+          <ContactForm />
+        </div>
       </div>
     </div>
   </div>

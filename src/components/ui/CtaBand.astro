@@ -1,19 +1,20 @@
 ---
 /** Compact call-to-action strip, reused between sections and at the end of case studies. */
 import { site } from '@/config/site';
-import { mailto } from '@/lib/links';
 import Button from './Button.astro';
 
 interface Props {
   title?: string;
   body?: string;
-  subject?: string;
+  /** Optional topic, prefilled into the contact form's description. */
+  topic?: string;
 }
 const {
   title = 'Want something like this for your business?',
   body = 'Tell me about the process you want to automate, and I’ll reply with honest next steps.',
-  subject,
+  topic,
 } = Astro.props;
+const href = topic ? `/?topic=${encodeURIComponent(topic)}#contact` : '/#contact';
 ---
 
 <aside class="card relative overflow-hidden p-6 sm:p-8" data-reveal>
@@ -24,7 +25,7 @@ const {
       <p class="mt-1 text-sm text-muted">{body}</p>
     </div>
     <div class="flex shrink-0 flex-wrap gap-2">
-      <Button href={mailto(subject)} icon="arrow-right">Start a project</Button>
+      <Button href={href} icon="arrow-right">Start a project</Button>
       {
         site.calendly && (
           <Button href={site.calendly} variant="secondary" iconLeft="calendar" external>

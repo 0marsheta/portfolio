@@ -25,9 +25,6 @@ export const site = {
 
   email: 'omarsheta784@gmail.com',
 
-  /** Subject line pre-filled when someone clicks "Hire me". */
-  hireMeSubject: 'Automation project inquiry',
-
   /**
    * GitHub. The username is configurable until you confirm it.
    * Repos are expected at github.com/<username>/<repo>.

@@ -53,12 +53,19 @@ Slugs: `ai-lead-management`, `ai-ecommerce-assistant`, `ai-content-automation`
 ## 4. n8n-workflows repo
 
 - [ ] Replace the portfolio URLs in `n8n-workflows/README.md` with your real URL
-- [ ] Create the GitHub repo `n8n-workflows` and push (see README section 9)
+- [x] Create the GitHub repo `n8n-workflows` and push (see README section 9)
 
-## 5. Launch
+## 5. Contact form (required for messages to reach you)
+
+- [ ] Import `n8n-workflows/portfolio-contact-form/workflow.json` into n8n and follow its README
+- [ ] Vercel → Settings → Environment Variables: add `CONTACT_WEBHOOK_URL` and `CONTACT_WEBHOOK_SECRET`
+- [ ] Redeploy, then send a test message from the live site and confirm the email arrives
+
+## 6. Launch
 
 - [ ] `npm run verify` passes
 - [ ] Deploy to Vercel (README section 6)
 - [ ] Open the live site on your phone, test light/dark, menu, links
+- [ ] Run [PageSpeed Insights](https://pagespeed.web.dev/) on the live home page and one case study
 - [ ] Paste the URL into LinkedIn's [Post Inspector](https://www.linkedin.com/post-inspector/) to check the preview image
 - [ ] Add the URL to your LinkedIn profile, GitHub profile, Upwork and CV

@@ -1,6 +1,5 @@
 ---
 import { site } from '@/config/site';
-import { mailto } from '@/lib/links';
 import Button from '@/components/ui/Button.astro';
 import NodeGraph from './NodeGraph.astro';
 ---
@@ -24,10 +23,8 @@ import NodeGraph from './NodeGraph.astro';
         class="inline-flex items-center gap-2 rounded-full border border-line bg-surface/60 px-3 py-1 text-xs text-muted"
         data-reveal
       >
-        <span class="relative flex size-2">
-          <span class="absolute inline-flex size-full rounded-full bg-accent opacity-60 motion-safe:animate-ping"></span>
-          <span class="relative inline-flex size-2 rounded-full bg-accent"></span>
-        </span>
+        <span class="inline-flex size-2 rounded-full bg-accent shadow-[0_0_0_3px_var(--accent-soft)]" aria-hidden="true"
+        ></span>
         {site.hero.eyebrow}
       </p>
 
@@ -48,7 +45,7 @@ import NodeGraph from './NodeGraph.astro';
 
       <div class="mt-8 flex flex-col gap-3 sm:flex-row" data-reveal style="--reveal-delay:240ms">
         <Button href="/#work" size="lg" icon="arrow-right">View projects</Button>
-        <Button href={mailto()} variant="secondary" size="lg" iconLeft="mail">Hire me</Button>
+        <Button href="/#contact" variant="secondary" size="lg" iconLeft="mail">Hire me</Button>
       </div>
 
       <dl class="mt-10 grid max-w-md grid-cols-2 gap-6 border-t border-line pt-6" data-reveal style="--reveal-delay:300ms">

@@ -1,6 +1,7 @@
 ---
 import { site } from '@/config/site';
-import { githubProfile, mailto } from '@/lib/links';
+import { githubProfile } from '@/lib/links';
+import { withBase } from '@/lib/url';
 import Logo from '@/components/ui/Logo.astro';
 import Icon from '@/components/ui/Icon.astro';
 
@@ -16,9 +17,9 @@ const year = new Date().getFullYear();
     <ul class="flex items-center gap-2" aria-label="Social links">
       <li>
         <a
-          href={mailto()}
+          href={withBase('/#contact')}
           class="inline-flex size-9 items-center justify-center rounded-full border border-line text-muted hover:text-fg"
-          aria-label="Email"><Icon name="mail" size={16} /></a
+          aria-label="Contact form"><Icon name="mail" size={16} /></a
         >
       </li>
       <li>
