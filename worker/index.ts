@@ -52,7 +52,11 @@ export default {
 
       try {
         const res = await handleContact(clean, {
-          env: { CONTACT_WEBHOOK_URL: env.CONTACT_WEBHOOK_URL, CONTACT_WEBHOOK_SECRET: env.CONTACT_WEBHOOK_SECRET },
+          env: {
+            CONTACT_WEBHOOK_URL: env.CONTACT_WEBHOOK_URL,
+            CONTACT_WEBHOOK_SECRET: env.CONTACT_WEBHOOK_SECRET,
+            CONTACT_WEBHOOK_TIMEOUT_MS: env.CONTACT_WEBHOOK_TIMEOUT_MS,
+          },
           clientIp,
         });
         return withSecurityHeaders(res);

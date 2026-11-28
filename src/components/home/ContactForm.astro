@@ -225,7 +225,11 @@ const errorCls = 'mt-1.5 hidden items-center gap-1.5 text-sm text-danger [&.is-s
     upstream: ['I couldn’t receive your message right now.', 'Please try again in a minute.'],
     rate_limited: ['Too many messages in a short time.', 'Please wait a few minutes and try again.'],
     network: ['You seem to be offline, or the connection dropped.', 'Check your connection and try again.'],
-    timeout: ['The request took too long.', 'Please try again.'],
+    // n8n may still save and deliver the message after a timeout, so never invite a resend here.
+    timeout: [
+      'Your message may still be on its way.',
+      'This took longer than usual. Please don’t send it again: if it arrived, I’ll reply by email. No reply within 2 days? Email me directly.',
+    ],
     default: ['Something went wrong.', 'Please try again.'],
   };
 
@@ -244,6 +248,9 @@ const errorCls = 'mt-1.5 hidden items-center gap-1.5 text-sm text-danger [&.is-s
     const counter = form.querySelector<HTMLElement>('[data-counter]')!;
     const touched = new Set<FieldName>();
     let sending = false;
+    // Content of a submission that timed out: it may still have been delivered,
+    // so an identical resend is blocked instead of creating a duplicate.
+    let timedOutFingerprint = '';
 
     const value = (n: FieldName) => fields[n].value.trim();
 
@@ -297,6 +304,7 @@ const errorCls = 'mt-1.5 hidden items-center gap-1.5 text-sm text-danger [&.is-s
       errorBox.querySelector('[data-form-error-title]')!.textContent = title;
       errorBox.querySelector('[data-form-error-text]')!.textContent = text;
       errorBox.classList.add('is-shown');
+      status.textContent = `${title} ${text}`;
     };
 
     form.addEventListener('submit', async (e) => {
@@ -313,10 +321,22 @@ const errorCls = 'mt-1.5 hidden items-center gap-1.5 text-sm text-danger [&.is-s
         return;
       }
 
+      const fingerprint = JSON.stringify(names.map((n) => value(n)));
+      if (timedOutFingerprint && fingerprint === timedOutFingerprint) {
+        showError('timeout');
+        status.textContent = 'Not sent again: your earlier message may already have arrived.';
+        return;
+      }
+
       setLoading(true);
       status.textContent = 'Sending your message…';
+      // Delivery (saving + email notification) takes ~15 s, so wait generously and say so.
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 15000);
+      const timer = setTimeout(() => controller.abort(), 40000);
+      const slowNotice = setTimeout(() => {
+        submitLabel.textContent = 'Still sending…';
+        status.textContent = 'Still sending. This can take up to 20 seconds. Please keep this page open.';
+      }, 5000);
 
       try {
         const res = await fetch(form.dataset.endpoint!, {
@@ -351,11 +371,16 @@ const errorCls = 'mt-1.5 hidden items-center gap-1.5 text-sm text-danger [&.is-s
           return;
         }
         // 404/405 → no API on this host (e.g. GitHub Pages)
-        showError(res.status === 404 || res.status === 405 ? 'not_configured' : (data.error ?? 'default'));
+        const code = res.status === 404 || res.status === 405 ? 'not_configured' : (data.error ?? 'default');
+        if (code === 'timeout') timedOutFingerprint = fingerprint;
+        showError(code);
       } catch (err) {
-        showError((err as Error).name === 'AbortError' ? 'timeout' : 'network');
+        const timedOut = (err as Error).name === 'AbortError';
+        if (timedOut) timedOutFingerprint = fingerprint;
+        showError(timedOut ? 'timeout' : 'network');
       } finally {
         clearTimeout(timer);
+        clearTimeout(slowNotice);
         setLoading(false);
       }
     });

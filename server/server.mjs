@@ -351,8 +351,8 @@ export async function createPortfolioServer(options = {}) {
     }
   });
 
-  // Slow-client protection (the contact handler itself times out n8n after 10 s).
-  server.requestTimeout = 20_000;
+  // Slow-client protection. Must exceed the contact handler's n8n timeout (WEBHOOK_TIMEOUT_MS, 25 s).
+  server.requestTimeout = 35_000;
   server.headersTimeout = 10_000;
   server.keepAliveTimeout = 5_000;
   server.maxHeadersCount = 100;

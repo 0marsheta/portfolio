@@ -30,13 +30,26 @@
  *   415 { ok: false, error: 'unsupported' }
  *   429 { ok: false, error: 'rate_limited' }
  *   502 { ok: false, error: 'upstream' }        n8n unreachable / returned an error
+ *   504 { ok: false, error: 'timeout' }         n8n didn't answer in time (the message may still arrive)
  *   503 { ok: false, error: 'not_configured' }  env vars missing
  *
  * NOTE: the field rules below are mirrored in src/components/home/ContactForm.astro
  * for instant client-side feedback. The server is the source of truth.
  */
 
-export type ContactEnv = { CONTACT_WEBHOOK_URL?: string; CONTACT_WEBHOOK_SECRET?: string };
+export type ContactEnv = {
+  CONTACT_WEBHOOK_URL?: string;
+  CONTACT_WEBHOOK_SECRET?: string;
+  /** Optional override of how long to wait for n8n (ms). Default WEBHOOK_TIMEOUT_MS. */
+  CONTACT_WEBHOOK_TIMEOUT_MS?: string;
+};
+
+/**
+ * How long to wait for n8n. Contact · Core saves to Google Sheets and sends the Gmail
+ * notification BEFORE it answers; measured 14.8–15.4 s on 2026-11-29. A shorter limit made
+ * the visitor see an error although the message had been saved and emailed.
+ */
+export const WEBHOOK_TIMEOUT_MS = 25_000;
 
 export const BUDGETS = {
   'under-1k': 'Under $1,000',
@@ -232,7 +245,7 @@ export async function handleContact(
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-Webhook-Secret': secret },
       body: JSON.stringify(payload),
-      signal: AbortSignal.timeout(10_000),
+      signal: AbortSignal.timeout(Number(env.CONTACT_WEBHOOK_TIMEOUT_MS) || WEBHOOK_TIMEOUT_MS),
     });
     if (res.status === 429) return json(429, { ok: false, error: 'rate_limited' });
     if (res.status === 400) {
@@ -244,6 +257,13 @@ export async function handleContact(
       return json(502, { ok: false, error: 'upstream' });
     }
   } catch (err) {
+    const name = (err as Error).name;
+    if (name === 'TimeoutError' || name === 'AbortError') {
+      // n8n may still finish (save + email) after we stop waiting, so the visitor must not be
+      // told it failed: the form asks them not to resend instead.
+      console.error('[contact] webhook timed out');
+      return json(504, { ok: false, error: 'timeout' });
+    }
     console.error('[contact] webhook request failed:', (err as Error).message);
     return json(502, { ok: false, error: 'upstream' });
   }

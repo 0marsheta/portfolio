@@ -270,7 +270,7 @@ Every "Hire me" and "Start a project" button scrolls to the contact form (`/#con
 Browser form ──POST JSON──▶ /api/contact (api/contact.ts, run by server/server.mjs on the VPS or as a Vercel Function)
                                • validates every field (server is the source of truth)
                                • honeypot field + same-origin check + rate limit (5 per 10 min per IP)
-                               • 20 KB body limit, 10 s timeout
+                               • 20 KB body limit; waits up to 25 s for n8n (it saves + emails first, ~15 s)
                             ──POST + X-Webhook-Secret──▶ your n8n webhook ──▶ email to you
 ```
 

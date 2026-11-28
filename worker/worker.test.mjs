@@ -8,15 +8,18 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import crypto from 'node:crypto';
 import worker from './index.ts';
+import { WEBHOOK_TIMEOUT_MS } from '../api/contact.ts';
 
 const SECRET = 'worker-test-secret-not-real';
 const calls = [];
 let mode = 'ok';
+let delayMs = 0;
 const fakeN8n = http.createServer(async (req, res) => {
   let raw = '';
   for await (const c of req) raw += c;
   calls.push({ headers: req.headers, body: JSON.parse(raw || '{}') });
   if (req.headers['x-webhook-secret'] !== SECRET) return res.writeHead(403).end();
+  if (delayMs) await new Promise((r) => setTimeout(r, delayMs)); // simulate n8n saving + emailing before it answers
   res.writeHead(mode === 'limited' ? 429 : 200, { 'content-type': 'application/json' }).end('{"ok":true}');
 });
 
@@ -110,6 +113,34 @@ test("n8n's 429 is passed on", async () => {
     assert.equal((await call('/api/contact', { body: form(), headers: { 'cf-connecting-ip': freshIp() } })).status, 429);
   } finally {
     mode = 'ok';
+  }
+});
+
+test('default n8n timeout leaves room for the measured ~15 s delivery time', () => {
+  assert.ok(WEBHOOK_TIMEOUT_MS >= 20_000, `WEBHOOK_TIMEOUT_MS is ${WEBHOOK_TIMEOUT_MS}`);
+});
+
+test('slow n8n that answers within the limit → 200 success (the bug: this used to be a 502)', async () => {
+  delayMs = 600;
+  try {
+    const e = { ...env, CONTACT_WEBHOOK_TIMEOUT_MS: '1500' };
+    const r = await call('/api/contact', { body: form(), headers: { 'cf-connecting-ip': freshIp() }, e });
+    assert.equal(r.status, 200);
+    assert.deepEqual(await r.json(), { ok: true });
+  } finally {
+    delayMs = 0;
+  }
+});
+
+test('n8n slower than the limit → 504 "timeout" (not the generic upstream error)', async () => {
+  delayMs = 800;
+  try {
+    const e = { ...env, CONTACT_WEBHOOK_TIMEOUT_MS: '200' };
+    const r = await call('/api/contact', { body: form(), headers: { 'cf-connecting-ip': freshIp() }, e });
+    assert.equal(r.status, 504);
+    assert.deepEqual(await r.json(), { ok: false, error: 'timeout' });
+  } finally {
+    delayMs = 0;
   }
 });
 

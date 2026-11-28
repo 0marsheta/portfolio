@@ -47,6 +47,20 @@ Each step says who does it. 🔐 = account change: **the user approves it explic
    - commit and push
 7. **Optional:** a WAF rate-limiting rule on `/api/contact`; Turnstile on the form; Lighthouse/PageSpeed on the live site.
 
+**Live progress (2026-11-29):**
+- Steps 1–3 done: new contact secret in n8n + password manager; first deploy (`omarsheta.com` live, headers/redirects/404 checked); both Worker secrets set; `www` → 301 to the bare domain.
+- Step 4 found a bug. Messages were saved and emailed, but the page showed the generic error.
+  - **Cause:** n8n answers only after Sheets + Gmail, measured **14.8–15.4 s** in execution data (status 200, `ok: true`). The handler stopped waiting after 10 s (→ 502), and the browser after 15 s.
+  - **Fix (site code only, no n8n change):**
+    - the handler waits up to 25 s (`WEBHOOK_TIMEOUT_MS`, overridable with `CONTACT_WEBHOOK_TIMEOUT_MS`)
+    - a real timeout returns `504 timeout`
+    - the browser waits 40 s and shows "Still sending…" after 5 s
+    - the timeout message says the message may have arrived and asks not to resend
+    - an identical resend after a timeout is blocked in the browser (n8n also dedupes identical email + text for 24 h)
+  - Tested: 12/12 Worker tests, e2e 15/15, and browser runs with a 15 s fake n8n (success shown) and a forced timeout (honest message; identical resend blocked; edited message sent).
+  - **Needs:** a redeploy (`npx.cmd wrangler deploy`), then a retest of step 4.
+- **Possible later improvement (needs explicit approval, it's an n8n change):** in Contact · Core, respond right after the duplicate check and do Sheets + Gmail afterwards. Visitors would wait ~3–5 s instead of ~15 s.
+
 **Not verified yet:** anything on the real Cloudflare network (custom domain, certificate, `_headers` in production, the real `CF-Connecting-IP`), and Worker → real n8n with the real secret.
 
 ---

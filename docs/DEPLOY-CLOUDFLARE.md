@@ -21,7 +21,7 @@ www.omarsheta.com ─301─▶ omarsheta.com (Cloudflare redirect rule)
 | Piece | File | Notes |
 | --- | --- | --- |
 | Worker | `worker/index.ts` | Routes `/api/contact` to the shared handler; visitor IP from **`CF-Connecting-IP`** (Cloudflare sets it; `X-Forwarded-For` could be spoofed there); drops a visitor-sent `X-Forwarded-Host`; security headers + `no-store` on API responses |
-| Contact logic | `api/contact.ts` | **The same code** on every platform: validation, honeypot, same-origin check, 20 KB cap (enforced while streaming), rate limit, salted IP hash (Web Crypto, identical to before), `X-Webhook-Secret`, 10 s timeout, n8n's 400/429 passed on |
+| Contact logic | `api/contact.ts` | **The same code** on every platform: validation, honeypot, same-origin check, 20 KB cap (enforced while streaming), rate limit, salted IP hash (Web Crypto, identical to before), `X-Webhook-Secret`, waits up to **25 s** for n8n (it saves to Sheets and emails before answering, ~15 s), a real timeout → `504 timeout`, n8n's 400/429 passed on |
 | Config | `wrangler.jsonc` | `dist/` as assets; `drop-trailing-slash` (matches `trailingSlash: 'never'`); `404.html`; only `/api/*` runs the Worker; custom domain `omarsheta.com`; `workers.dev` and preview URLs **off**; telemetry off |
 | Headers | `public/_headers` | Same as `vercel.json` (nosniff, referrer, frame, permissions, COOP) + HSTS; `/_astro/*` cached for a year (immutable) |
 | Deploys | `.github/workflows/deploy-cloudflare.yml` | Push → tests → build → deploy → live check. Manual run with `rollback` = previous version. **Off** until `CF_DEPLOY_ENABLED=true` |
