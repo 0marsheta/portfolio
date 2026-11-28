@@ -13,6 +13,9 @@
     "preview": "astro preview",
     "check:links": "node scripts/check-links.mjs",
     "verify": "npm run build && npm run check:links",
+    "start:vps": "node server/server.mjs",
+    "test:server": "node --test server/server.test.mjs",
+    "test:deploy": "bash deploy/vps/deploy.test.sh",
     "icons": "node scripts/generate-icons.mjs"
   },
   "dependencies": {

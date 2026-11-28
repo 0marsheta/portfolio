@@ -1,0 +1,22 @@
+# Keep the build context small and free of anything private.
+.git
+.github
+.vscode
+.claude
+node_modules
+dist
+.astro
+.vercel
+private
+n8n-workflows
+deploy
+docs
+.env
+.env.*
+!.env.example
+*.local.json
+*.log
+Dockerfile
+.dockerignore
+HANDOFF.md
+TODO.md

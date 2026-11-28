@@ -25,7 +25,7 @@ Built with **Astro 7 + Tailwind CSS 4 + TypeScript**, fully static, with almost 
 3. [Edit your info](#3-edit-your-info)
 4. [Add or edit a project](#4-add-or-edit-a-project)
 5. [Replace placeholders (images, video, CV, workflow files)](#5-replace-placeholders)
-6. [Deploy to Vercel (recommended)](#6-deploy-to-vercel-recommended)
+6. [Deploy (VPS primary, Vercel alternative)](#6-deploy)
 7. [Deploy to GitHub Pages (alternative)](#7-deploy-to-github-pages-alternative)
 8. [Custom domain later](#8-custom-domain-later)
 9. [Publish the n8n-workflows repo](#9-publish-the-n8n-workflows-repo)
@@ -164,11 +164,17 @@ PNG, JPG and WebP all work. Astro converts them to WebP/AVIF at several sizes au
 
 ---
 
-## 6. Deploy to Vercel (recommended)
+## 6. Deploy
+
+**Primary host: the Contabo VPS, next to n8n.** One Docker container serves the site and `/api/contact` behind Caddy. Every push to `main` is tested, built and deployed by `.github/workflows/deploy-vps.yml`, with automatic rollback. Full guide: **[docs/DEPLOY-VPS.md](docs/DEPLOY-VPS.md)**.
+
+The Vercel setup below still works and is kept as an alternative ([docs/DEPLOY-VERCEL.md](docs/DEPLOY-VERCEL.md)).
+
+### Vercel (alternative)
 
 Free, fast, and every push to GitHub redeploys automatically.
 
-### Step 1: Put the code on GitHub
+#### Step 1: Put the code on GitHub
 
 1. Create a free account at [github.com](https://github.com) (if you don't have one).
 2. Create a **new empty repository** named `portfolio` (no README, no .gitignore).
@@ -185,7 +191,7 @@ git push -u origin main
 
 (Replace `0marsheta` with your GitHub username if different.)
 
-### Step 2: Import into Vercel
+#### Step 2: Import into Vercel
 
 1. Go to [vercel.com](https://vercel.com) → **Sign up with GitHub**.
 2. **Add New… → Project** → find `portfolio` → **Import**.
@@ -205,14 +211,14 @@ The workflow is already in `.github/workflows/deploy-pages.yml`.
 
 1. Push the code to GitHub (Step 1 above).
 2. On GitHub: **repo → Settings → Pages → Build and deployment → Source: GitHub Actions**.
-3. Push any commit (or **Actions → Deploy to GitHub Pages → Run workflow**).
+3. **Actions → Deploy to GitHub Pages → Run workflow**. It runs only when started by hand, so it never competes with the VPS.
 4. Your site will be at `https://0marsheta.github.io/portfolio/`.
 
 The workflow sets the `/portfolio` base path automatically. If you later use a custom domain on Pages, go to **Settings → Secrets and variables → Actions → Variables** and add `BASE_PATH` = `/` and `SITE_URL` = `https://yourdomain.com`.
 
-> Use **one** host as your main link. Vercel is recommended. If you use both, that's fine, but share only one URL.
+> Use **one** host as your main link (the VPS) and share only that URL.
 
-> ⚠️ **GitHub Pages can't run server code**, so the contact form can't send messages there. It shows a friendly error with your email address instead. Use Vercel if you want the form to work.
+> ⚠️ **GitHub Pages can't run server code**, so the contact form can't send messages there. It shows a friendly error with your email address instead. Use the VPS (or Vercel) if you want the form to work.
 
 ---
 
@@ -256,7 +262,7 @@ Every "Hire me" and "Start a project" button scrolls to the contact form (`/#con
 **How it works**
 
 ```
-Browser form ──POST JSON──▶ /api/contact (Vercel Function, api/contact.ts)
+Browser form ──POST JSON──▶ /api/contact (api/contact.ts, run by server/server.mjs on the VPS or as a Vercel Function)
                                • validates every field (server is the source of truth)
                                • honeypot field + same-origin check + rate limit (5 per 10 min per IP)
                                • 20 KB body limit, 10 s timeout
@@ -268,14 +274,14 @@ The n8n webhook URL and secret are **only** stored as server-side environment va
 **One-time setup (required for the form to deliver messages):**
 
 1. In n8n, import `n8n-workflows/portfolio-contact-form/workflow.json` and follow its README (Header Auth credential, Gmail node, activate).
-2. In Vercel → your project → **Settings → Environment Variables**, add for *Production* and *Preview*:
+2. **VPS:** put both values in `/opt/portfolio/portfolio.env` on the server ([docs/DEPLOY-VPS.md](docs/DEPLOY-VPS.md) §5). **Vercel:** your project → **Settings → Environment Variables**, add for *Production* and *Preview*:
 
    | Name | Value |
    | --- | --- |
    | `CONTACT_WEBHOOK_URL` | the n8n webhook **Production URL** |
    | `CONTACT_WEBHOOK_SECRET` | a long random string (the same value as the n8n Header Auth credential) |
 
-3. **Redeploy** (Deployments → ⋯ → Redeploy). Environment variables only apply to new deployments.
+3. **VPS:** redeploy or restart the container. **Vercel:** Deployments → ⋯ → Redeploy (variables only apply to new deployments).
 4. Send yourself a test message from the live site.
 
 Until step 2 is done, the form shows "The contact form isn’t connected yet" with your email address as a fallback. Nothing breaks.
@@ -297,6 +303,9 @@ Until step 2 is done, the form shows "The contact form isn’t connected yet" wi
 | `npm run check` | TypeScript/Astro type check only |
 | `npm run check:workflows` | Scan `public/workflows/` for secrets |
 | `npm run check:links` | Check every internal link and #anchor in `dist/` |
+| `npm run test:server` | VPS server tests: static files, path traversal, headers, contact API against a fake n8n |
+| `npm run test:deploy` | `deploy/vps/deploy.sh` tests with stubbed Docker (auto-rollback, lockdown) |
+| `npm run start:vps` | Run the production server on `dist/` locally (`PORT`, default 8080) |
 | `npm run icons` | Regenerate favicons after editing `public/favicon.svg` |
 
 ---

@@ -1,0 +1,43 @@
+# Portfolio site block for Caddy. APPEND this to the existing Caddyfile; do not edit the n8n block.
+# Replace portfolio.example.com with the real hostname (its DNS A/AAAA record must point to the VPS).
+# Caddy gets and renews the HTTPS certificate automatically.
+#
+# Validate before reloading (a reload is graceful: n8n keeps running):
+#   caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile && systemctl reload caddy
+
+portfolio.example.com {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+
+	# The contact API never needs more than a few KB.
+	request_body /api/contact {
+		max_size 32KB
+	}
+
+	# Host Caddy (systemd)  → the container's loopback port.
+	# Caddy in Docker        → use "reverse_proxy portfolio-web:8080" instead (see docs/DEPLOY-VPS.md).
+	# Caddy replaces any X-Forwarded-For sent by the visitor with the real client IP,
+	# which the portfolio server trusts only because the request comes from a private address.
+	reverse_proxy 127.0.0.1:8080 {
+		health_uri /healthz
+		health_interval 30s
+	}
+
+	# Access logs are OFF by default: they would store visitors' raw IPs.
+	# Turn on temporarily only to investigate abuse.
+	# log {
+	# 	output file /var/log/caddy/portfolio.access.log {
+	# 		roll_size 10MiB
+	# 		roll_keep 3
+	# 	}
+	# }
+}
+
+# Optional: redirect www to the bare hostname.
+# www.portfolio.example.com {
+# 	redir https://portfolio.example.com{uri} permanent
+# }

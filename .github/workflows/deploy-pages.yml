@@ -1,11 +1,10 @@
-# Alternative deployment: GitHub Pages.
-# Vercel is the primary host. Use this only if you want GitHub Pages instead (or as well).
+# Alternative deployment: GitHub Pages (static only: the contact form does not work there).
+# The VPS is the primary host (deploy-vps.yml), so this runs only when started by hand
+# (Actions → Deploy to GitHub Pages → Run workflow). That avoids a second public copy of the site.
 # Setup (once): GitHub repo → Settings → Pages → Source: "GitHub Actions".
 name: Deploy to GitHub Pages
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:

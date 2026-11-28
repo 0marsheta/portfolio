@@ -1,6 +1,8 @@
 # Production-readiness & security checklist
 
-Do this **before** deploying the portfolio to Vercel and **before** turning on any live n8n trigger.
+Do this **before** deploying the portfolio and **before** turning on any live n8n trigger.
+
+> **Hosting decision (2026-11-28): the Contabo VPS**, next to n8n. Section **C-VPS** replaces the Vercel steps in C and D. Guide: [DEPLOY-VPS.md](DEPLOY-VPS.md).
 
 - **✅** = verified by an automated or manual check on 2026-11-28 (how it was checked is noted)
 - **⬜** = still to do (mostly steps only you can do: accounts, keys, decisions)
@@ -54,6 +56,21 @@ Work top to bottom. Sections A–D are needed for the **portfolio launch**; E–
 | ⬜ Rebuild the CV with your live URL: `$env:PORTFOLIO_URL="https://…"; node scripts/cv/build-cv.mjs`, then commit | | ⬜ |
 | ⬜ Update the portfolio URLs in `n8n-workflows/README.md` + project READMEs if your address isn't `omar-sheta.vercel.app` | | ⬜ |
 | ⬜ Test on your phone: dark/light, menu, contact form, CV download | | ⬜ |
+
+## C-VPS. Portfolio on the VPS
+
+| Check | How | Status |
+| --- | --- | --- |
+| VPS server (`server/server.mjs`) runs the **same** `api/contact.ts`; static serving with the `vercel.json` headers, clean URLs, 404 page | `npm run test:server` (25 tests) + real build served locally + form submitted in a browser to a fake n8n | ✅ |
+| Path traversal impossible; spoofed `X-Forwarded-For` ignored unless from the trusted proxy; body capped while streaming | Same suite; mutation check confirmed the spoofing tests fail when the protection is removed | ✅ |
+| Deploy script: auto-rollback on failed health check, manual rollback, pruning only this repo's images, SSH forced-command lockdown | `npm run test:deploy` (21 tests, stubbed Docker) | ✅ |
+| ⬜ Docker image built and smoke-tested | Happens in GitHub Actions on the first push after `SITE_URL` is set (no Docker on the PC) | ⬜ |
+| ⬜ Choose the hostname (own domain recommended) + DNS A record | DEPLOY-VPS §2, §6 | ⬜ |
+| ⬜ Run the read-only preflight on the server and review it | DEPLOY-VPS §3 | ⬜ |
+| ⬜ GitHub: `SITE_URL` variable, package visibility, SSH secrets | DEPLOY-VPS §4–5 | ⬜ |
+| ⬜ Server: deploy user, `/opt/portfolio`, `portfolio.env` (secret typed on the server) | DEPLOY-VPS §5 (needs approval) | ⬜ |
+| ⬜ Caddy: append the site block, validate, reload; confirm n8n still answers | DEPLOY-VPS §6 (needs approval) | ⬜ |
+| ⬜ First deploy by hand, container→n8n probe (403), real form message, then `VPS_DEPLOY_ENABLED=true` | DEPLOY-VPS §7 | ⬜ |
 
 ## D. Contact form (site → n8n)
 

@@ -1,0 +1,143 @@
+# Build, test and deploy the portfolio to the Contabo VPS.
+#
+#   push to main      → test → build image ghcr.io/<owner>/portfolio:<sha> → deploy (if enabled)
+#   manual run + sha  → redeploy that earlier build (rollback), no rebuild
+#
+# The deploy step stays OFF until the repo variable VPS_DEPLOY_ENABLED is "true".
+# Setup and secrets: docs/DEPLOY-VPS.md. The server-side script refuses anything except
+# "deploy <sha>", "rollback [<sha>]" and "status" (SSH forced command).
+name: Deploy to VPS
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: "Rollback: full 40-char commit SHA of an earlier build (leave empty to build this commit)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vps-deploy
+  cancel-in-progress: false
+
+env:
+  IMAGE: ghcr.io/${{ github.repository }}
+
+jobs:
+  test:
+    if: ${{ github.event_name == 'push' || inputs.sha == '' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Verify site (secret scan, type check, build, link check)
+        run: npm run verify
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}   # empty → astro.config.mjs falls back to its default
+          BASE_PATH: ${{ vars.BASE_PATH || '/' }}
+      - name: Server tests (static files + contact API)
+        run: npm run test:server
+      - name: Deploy script tests (offline, stubbed docker)
+        run: bash deploy/vps/deploy.test.sh
+
+  image:
+    needs: test
+    # Skipped (not failed) until the repository variable SITE_URL is set, e.g. https://portfolio.example.com
+    if: ${{ vars.SITE_URL != '' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          provenance: false
+          build-args: |
+            SITE_URL=${{ vars.SITE_URL }}
+            BASE_PATH=${{ vars.BASE_PATH || '/' }}
+            RELEASE=${{ github.sha }}
+          tags: |
+            ${{ env.IMAGE }}:${{ github.sha }}
+            ${{ env.IMAGE }}:main
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Smoke-test the image
+        run: |
+          docker run -d --name smoke -p 127.0.0.1:8080:8080 --read-only --cap-drop ALL \
+            --security-opt no-new-privileges "$IMAGE:${{ github.sha }}"
+          for i in $(seq 1 20); do
+            body="$(curl -fsS http://127.0.0.1:8080/healthz || true)"
+            [[ "$body" == *'"release":"${{ github.sha }}"'* ]] && break
+            sleep 1
+          done
+          echo "healthz: $body"
+          [[ "$body" == *'"release":"${{ github.sha }}"'* ]]
+          base="${{ vars.BASE_PATH || '/' }}"; base="${base%/}"
+          test "$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:8080${base}/")" = 200
+          # Not configured in CI → the contact API must say so (503), not crash
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'content-type: application/json' \
+            -d '{"name":"CI Smoke","email":"ci@example.com","budget":"not-sure","description":"Smoke test of the built image only."}' \
+            "http://127.0.0.1:8080${base}/api/contact")" = 503
+          docker logs smoke
+          docker rm -f smoke
+
+  deploy:
+    needs: [test, image]
+    if: >-
+      ${{ always() && vars.VPS_DEPLOY_ENABLED == 'true' &&
+          (needs.image.result == 'success' ||
+           (github.event_name == 'workflow_dispatch' && inputs.sha != '' && needs.test.result == 'skipped')) }}
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: ${{ vars.SITE_URL }}
+    steps:
+      - name: Pick the release
+        id: release
+        env:
+          INPUT_SHA: ${{ inputs.sha }}
+          HEAD_SHA: ${{ github.sha }}
+        run: |
+          sha="${INPUT_SHA:-$HEAD_SHA}"
+          [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::Invalid SHA"; exit 1; }
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+      - name: Deploy over SSH (forced command)
+        env:
+          SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+          HOST: ${{ secrets.VPS_HOST }}
+          USER: ${{ secrets.VPS_USER }}
+          SHA: ${{ steps.release.outputs.sha }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key && chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts   # pinned host key: no trust-on-first-use
+          ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o BatchMode=yes \
+            "$USER@$HOST" "deploy $SHA"
+      - name: Check the live site
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+        run: |
+          for i in $(seq 1 10); do
+            code="$(curl -s -o /dev/null -w '%{http_code}' "$SITE_URL")" && [ "$code" = 200 ] && exit 0
+            sleep 3
+          done
+          echo "::error::$SITE_URL answered $code"; exit 1

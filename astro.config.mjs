@@ -14,7 +14,7 @@ import { loadEnv } from 'vite';
  *   3. Fallback below              (change it to your real *.vercel.app address)
  */
 const SITE =
-  process.env.SITE_URL ??
+  process.env.SITE_URL ||
   (process.env.VERCEL_PROJECT_PRODUCTION_URL
     ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
     : 'https://omar-sheta.vercel.app');
@@ -26,7 +26,7 @@ const SITE =
  * "/portfolio" on GitHub Pages (https://<user>.github.io/portfolio/).
  * The GitHub Pages workflow sets this for you via the BASE_PATH env var.
  */
-const BASE = process.env.BASE_PATH ?? '/';
+const BASE = process.env.BASE_PATH || '/';
 
 /**
  * DEV-ONLY CONTACT API

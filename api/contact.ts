@@ -1,11 +1,17 @@
 /**
- * POST /api/contact: contact form endpoint (Vercel Function).
+ * POST /api/contact: contact form endpoint.
  * =============================================================
  * The browser sends the form here; this function validates it, filters
  * spam, and forwards it to your n8n webhook. The webhook URL and secret
  * live ONLY in server-side environment variables, never in the browser.
  *
- * Required environment variables (Vercel → Project → Settings → Environment Variables):
+ * Runs in three places, always this same code:
+ *   - VPS (production): server/server.mjs imports it (Node 24 runs .ts natively). See docs/DEPLOY-VPS.md.
+ *   - Vercel (alternative): as a Vercel Function.
+ *   - `npm run dev`: through the contactApiDev Vite middleware.
+ * The VPS server rewrites X-Forwarded-For to the single, verified client IP before calling POST().
+ *
+ * Required environment variables (VPS: /opt/portfolio/portfolio.env; Vercel: Project → Settings → Environment Variables):
  *   CONTACT_WEBHOOK_URL      n8n *production* webhook URL, e.g. https://you.app.n8n.cloud/webhook/portfolio-contact
  *   CONTACT_WEBHOOK_SECRET   long random string; n8n checks it via Header Auth (header: X-Webhook-Secret).
  *                            Also used as the salt for the IP hash sent to n8n (raw IPs never leave Vercel).
@@ -104,7 +110,12 @@ function rateLimited(ip: string): boolean {
   const recent = (hits.get(ip) ?? []).filter((t) => now - t < WINDOW_MS);
   recent.push(now);
   hits.set(ip, recent);
-  if (hits.size > 5000) hits.clear(); // keep memory bounded
+  // Keep memory bounded. On a long-running server (VPS), drop only expired entries first,
+  // so a flood of new IPs can't wipe the counters of an active abuser.
+  if (hits.size > 5000) {
+    for (const [key, times] of hits) if (!times.some((t) => now - t < WINDOW_MS)) hits.delete(key);
+    if (hits.size > 5000) hits.clear();
+  }
   return recent.length > MAX_PER_WINDOW;
 }
 

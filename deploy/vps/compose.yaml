@@ -1,0 +1,39 @@
+# Portfolio on the VPS: a separate Docker Compose project ("portfolio"), fully apart from n8n.
+# Lives in /opt/portfolio on the server. Started ONLY by deploy.sh (it sets IMAGE_TAG).
+# It shares nothing with n8n: no volumes, no networks, no environment.
+name: portfolio
+
+services:
+  web:
+    image: ${IMAGE:-ghcr.io/0marsheta/portfolio}:${IMAGE_TAG:?IMAGE_TAG is set by deploy.sh}
+    container_name: portfolio-web
+    restart: unless-stopped
+    env_file: [portfolio.env]          # CONTACT_WEBHOOK_URL / CONTACT_WEBHOOK_SECRET (chmod 640, never in Git)
+    ports:
+      - "127.0.0.1:${HOST_PORT:-8080}:8080"   # loopback only: reachable by Caddy on the host, not from the internet
+    read_only: true
+    tmpfs:
+      - /tmp:size=8m
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 192m
+    memswap_limit: 192m
+    cpus: 0.5
+    pids_limit: 100
+    healthcheck:
+      test: ["CMD", "node", "server/healthcheck.mjs"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks: [edge]
+
+networks:
+  edge:
+    name: portfolio_edge   # only needed if Caddy runs in Docker (see docs/DEPLOY-VPS.md, "Caddy in Docker")

@@ -11,12 +11,12 @@
 | Area | Status |
 | --- | --- |
 | Portfolio site (Astro) | **Complete, verified, pushed. NOT deployed.** `npm run verify` passes; Lighthouse 100/100/100 (A11y/BP/SEO) on all pages |
-| Hosting decision | **Open:** Vercel (prepared, documented) **vs** the existing Contabo VPS (under consideration, §10) |
+| Hosting decision | **Decided: the existing Contabo VPS**, next to n8n (§10). The VPS variant is built and tested **locally**; **nothing is on the server yet**. Vercel stays as a documented alternative |
 | n8n portfolio workflows | **3 projects + contact form built and tested** on the user's self-hosted n8n 2.48.7 (80/80 end-to-end checks) |
 | Contact form backend | **Contact · Webhook is PUBLISHED** (by the user) with **Header Auth** configured. Probe without the secret → **403**, verified 2026-11-28 |
 | Other public triggers | Lead Intake, Store Intake, Follow-up Schedule, Content Weekly Briefs, Test Runner: **all OFF** |
 | GitHub | Both repos pushed, working trees clean (§5) |
-| Next step | Decide hosting (§10), then deploy and send a real contact-form message to prove the path *with* the real secret |
+| Next step | The user picks a hostname and runs the read-only preflight; then, with approval, the server setup in [docs/DEPLOY-VPS.md](docs/DEPLOY-VPS.md), the first deploy, and a real contact-form message to prove the path *with* the real secret |
 
 ---
 
@@ -213,9 +213,19 @@ Documents/portfolio/                      ← GitHub: 0marsheta/portfolio (publi
 
 ---
 
-## 10. Hosting: Vercel vs the Contabo VPS (under consideration)
+## 10. Hosting: the Contabo VPS (decided 2026-11-28)
 
-Everything is currently prepared for **Vercel** ([docs/DEPLOY-VERCEL.md](docs/DEPLOY-VERCEL.md)). The user is considering the **existing Contabo VPS** instead. Nothing has been changed on the server.
+**Built (option 1 below), tested locally, documented in [docs/DEPLOY-VPS.md](docs/DEPLOY-VPS.md). Not deployed; no server change made.**
+
+- `server/server.mjs`: zero-dependency Node server. It serves `dist/` from an in-memory index (no traversal possible) with the `vercel.json` headers, and runs the **unchanged** `api/contact.ts` (Node 24 strips types natively). It rewrites `X-Forwarded-For` to one verified client IP (trusted only from private/loopback peers, i.e. Caddy), caps bodies while streaming, and exposes `/healthz` → `{ok, release}`.
+- `api/contact.ts`: one change. The rate-limit map now evicts expired entries before its 5,000-entry safety clear, since a long-running process would otherwise let an IP flood reset everyone's counters.
+- `Dockerfile` (build on bookworm-slim, run on node:24-alpine as `node`), `.dockerignore` (excludes `private/`, `.env*`, `n8n-workflows/`).
+- `deploy/vps/`: `compose.yaml` (project `portfolio`, read-only, caps dropped, 192 MB / 0.5 CPU, `127.0.0.1:8080`), `deploy.sh` (SSH forced command: `deploy <sha>` / `rollback [<sha>]` / `status`, auto-rollback, keeps 5 releases), `deploy.test.sh`, `preflight.sh` (read-only), `Caddyfile.portfolio`, `portfolio.env.example`.
+- `.github/workflows/deploy-vps.yml`: test → image to GHCR (skipped until the `SITE_URL` repo variable exists) → deploy (skipped until `VPS_DEPLOY_ENABLED=true`). A manual run with a SHA = rollback.
+- `deploy-pages.yml` is now **manual-only**, so it doesn't publish a second copy on every push.
+- **Tests:** `npm run test:server` 25/25, `npm run test:deploy` 21/21, a browser submission through the real build to a fake n8n, and a simulated image layout. **Docker itself is untested locally** (not installed on the PC); CI builds and smoke-tests the image.
+
+The original comparison, for reference:
 
 | | Vercel (prepared) | Contabo VPS |
 | --- | --- | --- |
@@ -248,7 +258,7 @@ Everything is currently prepared for **Vercel** ([docs/DEPLOY-VERCEL.md](docs/DE
 ## 11. Remaining tasks
 
 ### Needs the user (credentials, approvals, server access)
-1. **Choose hosting** (Vercel vs VPS, §10). Then deploy, with approval.
+1. **VPS go-live** (§10, [docs/DEPLOY-VPS.md](docs/DEPLOY-VPS.md)): hostname + DNS, read-only preflight, GitHub variables/secrets, server setup and Caddy block (with approval), first deploy, then `VPS_DEPLOY_ENABLED=true`.
 2. **After deploy:** send a real contact-form message. This proves the path **with** the real secret, plus the Gmail email and the `Submissions` row. Then rebuild the CV with `PORTFOLIO_URL` and fix any `omar-sheta.vercel.app` links in the READMEs if the URL differs.
 3. **Security hygiene:**
    - revoke the Telegram token pasted in chat
