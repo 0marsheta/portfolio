@@ -9,15 +9,15 @@ import { loadEnv } from 'vite';
  * --------
  * Used for canonical links, Open Graph tags and the sitemap.
  * Priority:
- *   1. SITE_URL env var            (set this when you buy a custom domain)
- *   2. Vercel's production domain  (set automatically by Vercel)
- *   3. Fallback below              (change it to your real *.vercel.app address)
+ *   1. SITE_URL env var            (the Cloudflare deploy workflow sets https://omarsheta.com)
+ *   2. Vercel's production domain  (only if hosted on Vercel, the alternative)
+ *   3. Fallback below              (the real domain)
  */
 const SITE =
   process.env.SITE_URL ||
   (process.env.VERCEL_PROJECT_PRODUCTION_URL
     ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
-    : 'https://omar-sheta.vercel.app');
+    : 'https://omarsheta.com');
 
 /**
  * BASE PATH

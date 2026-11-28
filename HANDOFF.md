@@ -1,46 +1,53 @@
 # HANDOFF: Omar Sheta portfolio + n8n portfolio workflows
 
 > **For a fresh Claude Code session.** Read this file top to bottom before doing anything.
-> Last updated: **2026-11-28 (evening)**. Status was verified from the live instance and Git the same day. **Start with §0 (tomorrow's plan).**
+> Last updated: **2026-11-29**. **Hosting moved to Cloudflare** (the VPS isn't the user's). **Start with §0.**
 > This file is in a **public** repo: it contains **no secrets, API keys, passwords, tokens, credential IDs, sheet IDs or workflow IDs**. Section 6 explains where those live locally (git-ignored).
 
 ---
 
-## 0. Tomorrow: VPS go-live, in order
+## 0. Next: Cloudflare go-live, in order
 
-**Where we stopped (2026-11-28):** the VPS hosting variant is built, tested locally, committed and pushed (`279144c`). The first GitHub Actions run of **Deploy to VPS** passed `test`; `image` and `deploy` were **skipped**, as designed (the `SITE_URL` and `VPS_DEPLOY_ENABLED` variables don't exist yet). **Nothing has been deployed. The VPS, Caddy and n8n are untouched.** No secrets were read.
+**Hosting changed on 2026-11-29:**
+- The Contabo VPS belongs to the user's **course instructor** (one year). The user has **n8n access only: no root SSH, not their server.** So the site is **not** hosted there, and the VPS steps (preflight, Caddy, Docker) are **cancelled**.
+- n8n keeps running there, unchanged, as the contact-form backend.
+- The user bought **`omarsheta.com` via Cloudflare Registrar** (DNS on Cloudflare, no records yet). `www` should redirect to the bare domain.
 
-Each step says who does it. 🔐 = server or account change: **the user approves it explicitly first.** Full detail: [docs/DEPLOY-VPS.md](docs/DEPLOY-VPS.md).
+**Built and tested locally (2026-11-29), NOT deployed** ([docs/DEPLOY-CLOUDFLARE.md](docs/DEPLOY-CLOUDFLARE.md)):
+- Cloudflare **Worker with static assets** (free plan).
+- Only `/api/*` runs the Worker; pages are static.
+- The contact route reuses `api/contact.ts` (refactored into `handleContact(request, { env, clientIp })`).
+- The visitor IP comes from `CF-Connecting-IP`.
 
-1. **User: choose the hostname.** Recommended: an own (sub)domain. A sub-path on the n8n host is supported, but discouraged (it shares an origin with the n8n editor's cookies). This blocks everything below.
-2. **User: run the read-only preflight** (`deploy/vps/preflight.sh <hostname>`, DEPLOY-VPS §3). Read it before sharing it, then paste it. **Claude** reviews it:
-   - free RAM ≥ 300 MB and disk ≥ 2 GB
-   - Docker Engine ≥ 24 and Compose ≥ 2.20
-   - Caddy ≥ 2.6, and whether it runs under **systemd or Docker** (Docker → DEPLOY-VPS §8: one network line in Caddy's compose file, needs approval)
-   - port 8080 free (otherwise `deploy.conf`)
-   - firewall 22/80/443 only, SSH key-only
-   - n8n's container names and memory baseline
-3. 🔐 **User: DNS** A record (and AAAA if there's IPv6) → VPS.
-4. 🔐 **User: GitHub variable `SITE_URL`** = `https://<hostname>`. Next push or manual run → image built and smoke-tested → make the GHCR package `portfolio` **public** (DEPLOY-VPS §4).
-5. 🔐 **User: server setup** (DEPLOY-VPS §5):
-   - the `portfolio-deploy` user and `/opt/portfolio`
-   - `portfolio.env`: **the user types the secret on the server**, never in chat
-   - the CI SSH key, locked with `restrict,command="/opt/portfolio/deploy.sh"`
-   - the GitHub secrets `VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY`, `VPS_KNOWN_HOSTS` (host key verified by fingerprint)
-6. 🔐 **User: Caddy** (DEPLOY-VPS §6): back up, append `deploy/vps/Caddyfile.portfolio` with the real hostname, `caddy validate`, then a graceful reload. Then confirm n8n still answers (webhook probe → 403).
-7. 🔐 **User: first deploy by hand** (DEPLOY-VPS §7):
-   - `deploy.sh deploy <sha>`, then `status`
-   - container → n8n probe without the secret → **403**
-   - check the site on phone and desktop
-   - **a real contact-form message**: success message + Gmail + `Submissions` row `accepted`. This is the first proof of the path with the real secret
-8. 🔐 **User: set `VPS_DEPLOY_ENABLED=true`** (optional: add yourself as required reviewer on the `production` environment). From then on, every push to `main` deploys automatically.
-9. **Claude, after go-live:**
-   - change the fallback URL in `astro.config.mjs` and the `omar-sheta.vercel.app` links in both READMEs to the real URL
-   - rebuild the CV with `PORTFOLIO_URL`
-   - tick the C-VPS rows in `docs/LAUNCH-CHECKLIST.md`
+Tests:
+- `npm run test:worker` 9/9, `test:server` 25/25, `test:deploy` 21/21, `npm run verify` clean
+- `wrangler dev` end-to-end 15/15
+- the real form submitted in a browser through the local Worker to a fake n8n
+- Mutation check: making the Worker trust `X-Forwarded-For` fails 2 tests.
+
+Each step says who does it. 🔐 = account change: **the user approves it explicitly first.** Secrets are typed by the user, never in chat.
+
+1. **User: have the contact secret ready.** It's the value of the n8n Header Auth credential "Portfolio webhook secret". If it's lost, create a new one and update that credential: it only affects portfolio webhooks.
+2. 🔐 **User: first deploy from the PC** (DEPLOY-CLOUDFLARE §3):
+   - `npx wrangler login`
+   - `npx wrangler deploy` (attaches `omarsheta.com`; DNS + certificate are automatic)
+   - `npx wrangler secret put CONTACT_WEBHOOK_URL` and `… CONTACT_WEBHOOK_SECRET`
+   - check: home 200, `/api/contact` GET 405
+3. 🔐 **User: www redirect** (§4): proxied `AAAA www 100::` + a Redirect Rule (301).
+4. **User: real test message** (§5): success message + Gmail + `Submissions` row `accepted`. This is the first live proof with the real secret.
+5. 🔐 **User: CI** (§6):
+   - API token from the "Edit Cloudflare Workers" template, scoped to their account + `omarsheta.com`
+   - GitHub secrets `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`
+   - variable `CF_DEPLOY_ENABLED=true`
+   - optional: required reviewer on the `production` environment
+6. **Claude, after go-live:**
+   - replace the `omar-sheta.vercel.app` links in both READMEs and the case-study/GitHub text with `https://omarsheta.com`
+   - rebuild the CV with `PORTFOLIO_URL=https://omarsheta.com`
+   - tick the checklist
    - commit and push
+7. **Optional:** a WAF rate-limiting rule on `/api/contact`; Turnstile on the form; Lighthouse/PageSpeed on the live site.
 
-**Not verified yet:** the Docker image build (no Docker on the PC; CI does it once `SITE_URL` is set), the container on the real server, and Caddy → container → n8n end to end.
+**Not verified yet:** anything on the real Cloudflare network (custom domain, certificate, `_headers` in production, the real `CF-Connecting-IP`), and Worker → real n8n with the real secret.
 
 ---
 
@@ -49,12 +56,12 @@ Each step says who does it. 🔐 = server or account change: **the user approves
 | Area | Status |
 | --- | --- |
 | Portfolio site (Astro) | **Complete, verified, pushed. NOT deployed.** `npm run verify` passes; Lighthouse 100/100/100 (A11y/BP/SEO) on all pages |
-| Hosting decision | **Decided: the existing Contabo VPS**, next to n8n (§10). The VPS variant is built, tested locally, **pushed**, and passed CI tests; **nothing is on the server yet**. Vercel stays as a documented alternative |
+| Hosting decision | **Cloudflare Worker + static assets** on **omarsheta.com** (free plan), decided 2026-11-29. Built and tested locally, **not deployed** (§0). The VPS variant (§10) is paused: the VPS is the instructor's and the user has no root access. n8n stays there as the backend. Vercel remains a documented alternative |
 | n8n portfolio workflows | **3 projects + contact form built and tested** on the user's self-hosted n8n 2.48.7 (80/80 end-to-end checks) |
 | Contact form backend | **Contact · Webhook is PUBLISHED** (by the user) with **Header Auth** configured. Probe without the secret → **403**, verified 2026-11-28 |
 | Other public triggers | Lead Intake, Store Intake, Follow-up Schedule, Content Weekly Briefs, Test Runner: **all OFF** |
 | GitHub | Both repos pushed, working trees clean (§5) |
-| Next step | §0: hostname → read-only preflight → (with approval) DNS, GitHub variables/secrets, server setup, Caddy block, first deploy, real contact-form message |
+| Next step | §0: (with approval) first deploy from the PC with Wrangler, secrets typed by the user, www redirect, real contact-form message, then GitHub automatic deploys |
 
 ---
 
@@ -230,6 +237,8 @@ Documents/portfolio/                      ← GitHub: 0marsheta/portfolio (publi
 | E-commerce Assistant | **16/16** | Verified tracking only for the matching email; wrong email leaks nothing; KB answers; high-priority ticket for an angry complaint; injection refused; classifier/writer outages → ticket + holding reply |
 | Content Automation | **14/14** + real approval click | 3 ideas; 4 platforms; X ≤ 280; limits, no links or banned words; approve/reject/expired states |
 | Unit tests | **23/23** | |
+| Cloudflare Worker (`npm run test:worker`, local + CI) | **9/9** | `CF-Connecting-IP` used for the rate limit and hash; spoofed `X-Forwarded-For` / `X-Forwarded-Host` ignored; secrets from the Worker env only; 503/429/413/405/404; pages go to static assets. Mutation check: trusting `X-Forwarded-For` fails 2 tests |
+| Worker under `wrangler dev` (`worker/worker.e2e.mjs`) | **15/15** + browser | Headers from `_headers`, clean URLs + redirects, 404 page, immutable assets, `_headers` not served, all downloads, full contact flow to a fake n8n; real form submitted in the browser, rate-limit message shown correctly |
 | VPS server (`npm run test:server`, local) | **25/25** | Static serving + headers, path traversal, spoofed `X-Forwarded-For`, honeypot, cross-site 403, 413/415/400, rate limit, n8n 429/400/5xx/down, wrong secret, not configured. Mutation check: removing the spoofing protection fails 2 tests. Also passed in GitHub Actions |
 | Deploy script (`npm run test:deploy`, stubbed Docker) | **21/21** | Auto-rollback, manual rollback, pruning only this repo's images, SHA validation, forced-command lockdown. Also passed in GitHub Actions |
 | Browser, real build via VPS server → fake n8n | ✔ | "Message sent" shown; secret header received; only the hashed IP sent |
@@ -254,9 +263,23 @@ Documents/portfolio/                      ← GitHub: 0marsheta/portfolio (publi
 
 ---
 
-## 10. Hosting: the Contabo VPS (decided 2026-11-28)
+## 10. Hosting history: the Contabo VPS variant (PAUSED 2026-11-29)
 
-**Built (option 1 below), tested locally, documented in [docs/DEPLOY-VPS.md](docs/DEPLOY-VPS.md). Not deployed; no server change made.**
+**Why paused:** the VPS is provided by the user's course instructor for one year, and the user has no root SSH access. The site goes to Cloudflare instead (§0, [docs/DEPLOY-CLOUDFLARE.md](docs/DEPLOY-CLOUDFLARE.md)). The VPS code stays in the repo, still tested; it's useful if the user gets their own server:
+- `deploy-vps.yml` is **manual-only** now
+- `server/server.mjs` still uses the shared `api/contact.ts` via `POST()`
+
+**Cloudflare variant (current):**
+- `worker/index.ts`, `wrangler.jsonc`, `public/_headers`
+- `.github/workflows/deploy-cloudflare.yml`: off until `CF_DEPLOY_ENABLED=true`; a manual run with `rollback` rolls back
+- `wrangler` is a dev dependency. npm held back the post-install scripts of `esbuild` and `workerd`; `wrangler dev` and the dry run work anyway
+- `api/contact.ts` now:
+  - exports `handleContact(request, { env, clientIp })`
+  - hashes with Web Crypto (output identical to the former `node:crypto` version)
+  - caps the body while streaming
+  - keeps `POST()` for dev/VPS/Vercel
+
+The VPS work as originally built (2026-11-28), tested locally, documented in [docs/DEPLOY-VPS.md](docs/DEPLOY-VPS.md). Never deployed:
 
 - `server/server.mjs`: zero-dependency Node server. It serves `dist/` from an in-memory index (no traversal possible) with the `vercel.json` headers, and runs the **unchanged** `api/contact.ts` (Node 24 strips types natively). It rewrites `X-Forwarded-For` to one verified client IP (trusted only from private/loopback peers, i.e. Caddy), caps bodies while streaming, and exposes `/healthz` → `{ok, release}`.
 - `api/contact.ts`: one change. The rate-limit map now evicts expired entries before its 5,000-entry safety clear, since a long-running process would otherwise let an IP flood reset everyone's counters.
@@ -299,7 +322,7 @@ The original comparison, for reference:
 ## 11. Remaining tasks
 
 ### Needs the user (credentials, approvals, server access)
-1. **VPS go-live:** follow **§0** step by step ([docs/DEPLOY-VPS.md](docs/DEPLOY-VPS.md)).
+1. **Cloudflare go-live:** follow **§0** step by step ([docs/DEPLOY-CLOUDFLARE.md](docs/DEPLOY-CLOUDFLARE.md)).
 2. **After deploy:** send a real contact-form message. This proves the path **with** the real secret, plus the Gmail email and the `Submissions` row. Then rebuild the CV with `PORTFOLIO_URL` and fix any `omar-sheta.vercel.app` links in the READMEs if the URL differs.
 3. **Security hygiene:**
    - revoke the Telegram token pasted in chat
@@ -318,7 +341,7 @@ The original comparison, for reference:
 6. **Optional:** Telegram (new bot → credential ID → Claude enables nodes and tests); HubSpot (needs a company website).
 
 ### Claude can do (when asked)
-- Review the preflight output, guide each go-live step in §0, and fix anything CI reports on the first image build. Any server change needs approval.
+- Guide each Cloudflare go-live step in §0 and fix anything the first CI run reports. Any account change needs approval.
 - Re-run all suites after changes; keep the README, TODO and LAUNCH-CHECKLIST current.
 - Help with demo recordings ([docs/DEMO-RECORDING-PLAN.md](docs/DEMO-RECORDING-PLAN.md)) and screenshots. Image slots: `src/assets/projects/<slug>/{cover,workflow,poster}.png` plus `n8n-workflows/<slug>/screenshots/`.
 - Add real metrics only when the user supplies measured numbers.
@@ -338,7 +361,9 @@ The original comparison, for reference:
   - `node builder/build-all.mjs` and the connection/Code-syntax checker pattern used in this project catch most of it.
   - Scan for control characters after edits.
 - **No Docker, WSL, `gh` or `shellcheck` on the PC.** Docker is tested only in CI. Check Actions runs read-only via `https://api.github.com/repos/0marsheta/portfolio/actions/runs` (the repo is public). The deploy script is tested with stubs (`npm run test:deploy`).
-- **Pushes to `main` run *Deploy to VPS*.** Once `SITE_URL` is set, every push builds and publishes an image to GHCR; once `VPS_DEPLOY_ENABLED=true`, every push **deploys**. Treat pushes as deploys from then on.
+- **Pushes to `main` run *Deploy to Cloudflare*.** Until `CF_DEPLOY_ENABLED=true`, it only tests and builds. After that, **every push deploys** the live site, so treat pushes as deploys. *Deploy to VPS* is manual-only.
+- **Wrangler:** run it with `WRANGLER_SEND_METRICS=false` (the config also sets `send_metrics: false`). Never run `wrangler deploy`, `secret put` or `rollback` without the user's approval. `npx wrangler deploy --dry-run --outdir <scratch>` is safe.
+- **`wrangler dev` keeps the rate-limit memory** across file edits. To reset it, restart it (stop the `workerd` and wrangler `node` processes on port 8787).
 - **Never print secrets:** don't `cat` `.env` or `*.local.json`. `n8n-api.mjs execution` redacts `x-test-token`, `x-webhook-secret`, `authorization`, `cookie` and `x-n8n-api-key`.
 - **Activation discipline:** pushes never activate. Activate only sub-workflows (via `deploy.mjs`) or with explicit user approval. **Turn the Test Runner off after every test session.**
 - **Long-running commands** (test suites take 3–5 min) need generous timeouts. Sleep-based waits may be blocked; do other work while the Sheets quota resets.

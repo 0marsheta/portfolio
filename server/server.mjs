@@ -92,6 +92,7 @@ export function buildIndex(root) {
         continue;
       }
       if (!entry.isFile()) continue;
+      if (dir === root && ['_headers', '_redirects', '.assetsignore'].includes(entry.name)) continue; // Cloudflare config, not content
       const rel = '/' + path.relative(root, abs).split(path.sep).join('/');
       const stat = fs.statSync(abs);
       const ext = path.extname(abs).toLowerCase();

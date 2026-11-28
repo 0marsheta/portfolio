@@ -2,6 +2,9 @@
 dist/
 .astro/
 .vercel/
+.wrangler/
+.dev.vars
+.dev.vars.*
 
 # dependencies
 node_modules/

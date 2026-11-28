@@ -5,16 +5,19 @@
  * spam, and forwards it to your n8n webhook. The webhook URL and secret
  * live ONLY in server-side environment variables, never in the browser.
  *
- * Runs in three places, always this same code:
- *   - VPS (production): server/server.mjs imports it (Node 24 runs .ts natively). See docs/DEPLOY-VPS.md.
- *   - Vercel (alternative): as a Vercel Function.
- *   - `npm run dev`: through the contactApiDev Vite middleware.
- * The VPS server rewrites X-Forwarded-For to the single, verified client IP before calling POST().
+ * One copy of the logic (handleContact) runs everywhere; only the thin entry points differ
+ * in where the settings and the visitor's IP come from:
+ *   - Cloudflare Worker (production): worker/index.ts. Settings = Worker secrets,
+ *     IP = CF-Connecting-IP (set by Cloudflare; X-Forwarded-For can be spoofed there).
+ *   - `npm run dev`, VPS server (server/server.mjs) and Vercel: POST() below.
+ *     Settings = process.env, IP = first X-Forwarded-For entry (the VPS server rewrites
+ *     that header to one verified IP; Vercel overwrites it itself).
+ * Only Web-standard APIs are used (fetch, Request, Web Crypto), so no Node compatibility layer is needed.
  *
- * Required environment variables (VPS: /opt/portfolio/portfolio.env; Vercel: Project → Settings → Environment Variables):
+ * Required settings (Cloudflare: Worker secrets; VPS: /opt/portfolio/portfolio.env; Vercel: Environment Variables):
  *   CONTACT_WEBHOOK_URL      n8n *production* webhook URL, e.g. https://you.app.n8n.cloud/webhook/portfolio-contact
  *   CONTACT_WEBHOOK_SECRET   long random string; n8n checks it via Header Auth (header: X-Webhook-Secret).
- *                            Also used as the salt for the IP hash sent to n8n (raw IPs never leave Vercel).
+ *                            Also used as the salt for the IP hash sent to n8n (raw IPs never leave this function).
  *
  * Local development: `npm run dev` serves this same handler (see the
  * `contactApiDev` plugin in astro.config.mjs) and reads the variables from `.env`.
@@ -33,7 +36,7 @@
  * for instant client-side feedback. The server is the source of truth.
  */
 
-import { createHash } from 'node:crypto';
+export type ContactEnv = { CONTACT_WEBHOOK_URL?: string; CONTACT_WEBHOOK_SECRET?: string };
 
 export const BUDGETS = {
   'under-1k': 'Under $1,000',
@@ -131,14 +134,61 @@ function sameOrigin(request: Request): boolean {
   }
 }
 
+/** Read the body, but stop as soon as it exceeds `limit` bytes (no unbounded buffering). */
+async function readCapped(request: Request, limit: number): Promise<string | null> {
+  const declared = Number(request.headers.get('content-length') ?? 0);
+  if (declared > limit) return null;
+  if (!request.body) return '';
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > limit) {
+      await reader.cancel().catch(() => {});
+      return null;
+    }
+    chunks.push(value);
+  }
+  const all = new Uint8Array(size);
+  let offset = 0;
+  for (const c of chunks) {
+    all.set(c, offset);
+    offset += c.byteLength;
+  }
+  return new TextDecoder().decode(all);
+}
+
+/** Salted SHA-256 of the IP, first 24 hex chars (identical to the former node:crypto version). */
+async function hashIp(secret: string, ip: string): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${secret}:${ip}`));
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('').slice(0, 24);
+}
+
+/** Node-style entry (npm run dev, VPS server, Vercel): settings from process.env, IP from X-Forwarded-For. */
 export async function POST(request: Request): Promise<Response> {
+  const ip = (request.headers.get('x-forwarded-for') ?? '').split(',')[0]?.trim() || 'unknown';
+  const env = (globalThis as { process?: { env: ContactEnv } }).process?.env ?? {};
+  return handleContact(request, { env, clientIp: ip });
+}
+
+/**
+ * The contact logic. `clientIp` must come from a source the platform guarantees
+ * (it feeds the rate limit and the IP hash), never straight from a header the visitor controls.
+ */
+export async function handleContact(
+  request: Request,
+  { env, clientIp }: { env: ContactEnv; clientIp: string },
+): Promise<Response> {
   if (!sameOrigin(request)) return json(403, { ok: false, error: 'forbidden' });
 
   if (!(request.headers.get('content-type') ?? '').includes('application/json'))
     return json(415, { ok: false, error: 'unsupported' });
 
-  const raw = await request.text();
-  if (raw.length > MAX_BODY_BYTES) return json(413, { ok: false, error: 'too_large' });
+  const raw = await readCapped(request, MAX_BODY_BYTES * 2);
+  if (raw === null || raw.length > MAX_BODY_BYTES) return json(413, { ok: false, error: 'too_large' });
 
   let body: Record<string, unknown>;
   try {
@@ -153,21 +203,21 @@ export async function POST(request: Request): Promise<Response> {
   // Pretend success so bots don't learn they were blocked.
   if (clean(body.website)) return json(200, { ok: true });
 
-  const ip = (request.headers.get('x-forwarded-for') ?? '').split(',')[0]?.trim() || 'unknown';
+  const ip = clientIp.trim() || 'unknown';
   if (rateLimited(ip)) return json(429, { ok: false, error: 'rate_limited' });
 
   const { data, errors } = validate(body);
   if (Object.keys(errors).length) return json(400, { ok: false, error: 'validation', fields: errors });
 
-  const webhookUrl = process.env.CONTACT_WEBHOOK_URL;
-  const secret = process.env.CONTACT_WEBHOOK_SECRET;
+  const webhookUrl = env.CONTACT_WEBHOOK_URL;
+  const secret = env.CONTACT_WEBHOOK_SECRET;
   if (!webhookUrl || !secret) {
     console.error('[contact] CONTACT_WEBHOOK_URL or CONTACT_WEBHOOK_SECRET is not set');
     return json(503, { ok: false, error: 'not_configured' });
   }
 
   // Privacy: n8n only receives a salted hash of the IP (for per-IP rate limits), never the IP itself.
-  const ipHash = ip === 'unknown' ? '' : createHash('sha256').update(`${secret}:${ip}`).digest('hex').slice(0, 24);
+  const ipHash = ip === 'unknown' ? '' : await hashIp(secret, ip);
   const payload = {
     ...data,
     ipHash,

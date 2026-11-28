@@ -1,0 +1,30 @@
+// Cloudflare Worker + static assets for omarsheta.com. Guide: docs/DEPLOY-CLOUDFLARE.md
+// Secrets (CONTACT_WEBHOOK_URL, CONTACT_WEBHOOK_SECRET) are NOT here: set them with
+// `npx wrangler secret put <NAME>` or in the dashboard. Local dev reads .dev.vars (git-ignored).
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "omarsheta-portfolio",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-11-20",
+
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    // trailingSlash: 'never' in astro.config.mjs → /projects/x serves projects/x/index.html,
+    // and /projects/x/ redirects to /projects/x
+    "html_handling": "drop-trailing-slash",
+    "not_found_handling": "404-page",
+    // Only the API runs the Worker; every page/file is served directly (free, unlimited).
+    "run_worker_first": ["/api/*"]
+  },
+
+  // The real domain. Deploying attaches it and Cloudflare creates the DNS record + certificate.
+  "routes": [{ "pattern": "omarsheta.com", "custom_domain": true }],
+  // Keep the *.workers.dev address off: one public URL only.
+  "workers_dev": false,
+  "preview_urls": false,
+
+  "observability": { "enabled": true },
+  // No Wrangler usage telemetry from this project.
+  "send_metrics": false
+}

@@ -25,7 +25,7 @@ Built with **Astro 7 + Tailwind CSS 4 + TypeScript**, fully static, with almost 
 3. [Edit your info](#3-edit-your-info)
 4. [Add or edit a project](#4-add-or-edit-a-project)
 5. [Replace placeholders (images, video, CV, workflow files)](#5-replace-placeholders)
-6. [Deploy (VPS primary, Vercel alternative)](#6-deploy)
+6. [Deploy (Cloudflare primary; VPS and Vercel alternatives)](#6-deploy)
 7. [Deploy to GitHub Pages (alternative)](#7-deploy-to-github-pages-alternative)
 8. [Custom domain later](#8-custom-domain-later)
 9. [Publish the n8n-workflows repo](#9-publish-the-n8n-workflows-repo)
@@ -166,9 +166,14 @@ PNG, JPG and WebP all work. Astro converts them to WebP/AVIF at several sizes au
 
 ## 6. Deploy
 
-**Primary host: the Contabo VPS, next to n8n.** One Docker container serves the site and `/api/contact` behind Caddy. Every push to `main` is tested, built and deployed by `.github/workflows/deploy-vps.yml`, with automatic rollback. Full guide: **[docs/DEPLOY-VPS.md](docs/DEPLOY-VPS.md)**.
+**Primary host: Cloudflare (free plan) at https://omarsheta.com.**
+- A Worker serves the static site from Cloudflare's network and runs `POST /api/contact`, which forwards to the n8n webhook.
+- Every push to `main` is tested, built and deployed by `.github/workflows/deploy-cloudflare.yml`, with one-click rollback.
+- Full guide: **[docs/DEPLOY-CLOUDFLARE.md](docs/DEPLOY-CLOUDFLARE.md)**.
 
-The Vercel setup below still works and is kept as an alternative ([docs/DEPLOY-VERCEL.md](docs/DEPLOY-VERCEL.md)).
+Alternatives kept in the repo:
+- a self-hosted Docker/VPS variant ([docs/DEPLOY-VPS.md](docs/DEPLOY-VPS.md), paused)
+- Vercel, below ([docs/DEPLOY-VERCEL.md](docs/DEPLOY-VERCEL.md))
 
 ### Vercel (alternative)
 
@@ -305,6 +310,8 @@ Until step 2 is done, the form shows "The contact form isn’t connected yet" wi
 | `npm run check:links` | Check every internal link and #anchor in `dist/` |
 | `npm run test:server` | VPS server tests: static files, path traversal, headers, contact API against a fake n8n |
 | `npm run test:deploy` | `deploy/vps/deploy.sh` tests with stubbed Docker (auto-rollback, lockdown) |
+| `npm run test:worker` | Cloudflare Worker tests: contact route, `CF-Connecting-IP`, spoofed headers, secrets from env |
+| `npm run cf:dev` | Run the Worker + built site locally with `wrangler dev` (build first) |
 | `npm run start:vps` | Run the production server on `dist/` locally (`PORT`, default 8080) |
 | `npm run icons` | Regenerate favicons after editing `public/favicon.svg` |
 

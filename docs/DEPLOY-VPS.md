@@ -1,5 +1,7 @@
 # Deploying to the Contabo VPS (next to n8n)
 
+> **PAUSED (2026-11-29).** The VPS belongs to the course instructor and there's no root access, so the site is hosted on **Cloudflare**: see [DEPLOY-CLOUDFLARE.md](DEPLOY-CLOUDFLARE.md). This guide and its files stay for a future server of your own. `deploy-vps.yml` runs only by hand.
+
 The portfolio runs on the VPS as **one small Docker container** behind the existing **Caddy**. That container serves the static site **and** `/api/contact`. n8n keeps running exactly as it is.
 
 **Status:** everything here is built and tested **locally**. **Nothing has been changed on the server.** Each step marked 🔐 is a server or account change that **you** do (or approve).

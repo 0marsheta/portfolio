@@ -6,11 +6,11 @@
 # The deploy step stays OFF until the repo variable VPS_DEPLOY_ENABLED is "true".
 # Setup and secrets: docs/DEPLOY-VPS.md. The server-side script refuses anything except
 # "deploy <sha>", "rollback [<sha>]" and "status" (SSH forced command).
+# PAUSED (2026-11-29): the VPS belongs to the course instructor (no root access), so the site is
+# hosted on Cloudflare instead (deploy-cloudflare.yml). Kept for reference; runs only by hand.
 name: Deploy to VPS
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
     inputs:
       sha:

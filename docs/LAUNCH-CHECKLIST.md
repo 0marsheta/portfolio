@@ -2,7 +2,7 @@
 
 Do this **before** deploying the portfolio and **before** turning on any live n8n trigger.
 
-> **Hosting decision (2026-11-28): the Contabo VPS**, next to n8n. Section **C-VPS** replaces the Vercel steps in C and D. Guide: [DEPLOY-VPS.md](DEPLOY-VPS.md).
+> **Hosting decision (2026-11-29): Cloudflare** (Worker + static assets) on **omarsheta.com**. Section **C-CF** replaces the Vercel steps in C and D. Guide: [DEPLOY-CLOUDFLARE.md](DEPLOY-CLOUDFLARE.md). The VPS section (C-VPS) is paused: that server isn't yours.
 
 - **✅** = verified by an automated or manual check on 2026-11-28 (how it was checked is noted)
 - **⬜** = still to do (mostly steps only you can do: accounts, keys, decisions)
@@ -57,7 +57,21 @@ Work top to bottom. Sections A–D are needed for the **portfolio launch**; E–
 | ⬜ Update the portfolio URLs in `n8n-workflows/README.md` + project READMEs if your address isn't `omar-sheta.vercel.app` | | ⬜ |
 | ⬜ Test on your phone: dark/light, menu, contact form, CV download | | ⬜ |
 
-## C-VPS. Portfolio on the VPS
+## C-CF. Portfolio on Cloudflare (current)
+
+| Check | How | Status |
+| --- | --- | --- |
+| Worker runs the **same** contact logic; IP from `CF-Connecting-IP`; spoofed `X-Forwarded-For` / `X-Forwarded-Host` ignored; secrets only from the Worker env | `npm run test:worker` (9) + mutation check | ✅ |
+| Static site under `wrangler dev`: headers from `_headers`, clean URLs, 404 page, immutable assets, downloads; full contact flow to a fake n8n; real form in a browser | `worker/worker.e2e.mjs` (15) | ✅ |
+| Worker bundles for deploy (8 KB) | `wrangler deploy --dry-run` | ✅ |
+| ⬜ Contact secret ready (same as the n8n Header Auth credential) | DEPLOY-CLOUDFLARE §2 | ⬜ |
+| ⬜ First deploy, then type both secrets with `wrangler secret put` | §3 (needs approval) | ⬜ |
+| ⬜ www → bare domain redirect | §4 | ⬜ |
+| ⬜ Real form message: email + `Submissions` row | §5 | ⬜ |
+| ⬜ Scoped API token + GitHub secrets + `CF_DEPLOY_ENABLED=true` | §6 | ⬜ |
+| ⬜ PageSpeed + LinkedIn Post Inspector on https://omarsheta.com | | ⬜ |
+
+## C-VPS. Portfolio on the VPS (paused: not your server)
 
 | Check | How | Status |
 | --- | --- | --- |
