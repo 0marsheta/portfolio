@@ -14,7 +14,7 @@ Tick items off as you go. Run `npm run verify` after each batch.
 - [ ] Add **Calendly** link → shows "Book a call" buttons (optional)
 - [ ] Add **Upwork** URL (optional)
 - [ ] Review the **tools strip**. Keep only tools you've actually used.
-- [ ] Update the fallback site URL in `astro.config.mjs` if your Vercel address isn't `omar-sheta.vercel.app`
+- [x] Site URL is https://omarsheta.com (fallback in `astro.config.mjs`, set by the Cloudflare workflow)
 
 ## 2. Site-wide files
 
@@ -58,7 +58,7 @@ Slugs: `ai-lead-management`, `ai-ecommerce-assistant`, `ai-content-automation`
 
 ## 4. n8n-workflows repo
 
-- [ ] Replace the portfolio URLs in `n8n-workflows/README.md` with your real URL
+- [x] Portfolio URLs in `n8n-workflows/README.md` and the project READMEs now point to https://omarsheta.com
 - [x] Create the GitHub repo `n8n-workflows` and push (see README section 9)
 
 ## 5. Contact form (required for messages to reach you)
@@ -70,8 +70,8 @@ Slugs: `ai-lead-management`, `ai-ecommerce-assistant`, `ai-content-automation`
 ## 6. Launch
 
 - [ ] `npm run verify` passes
-- [ ] Deploy to Vercel (README section 6)
+- [x] Deployed to Cloudflare at https://omarsheta.com (automatic deploys from GitHub; docs/DEPLOY-CLOUDFLARE.md)
 - [ ] Open the live site on your phone, test light/dark, menu, links
 - [ ] Run [PageSpeed Insights](https://pagespeed.web.dev/) on the live home page and one case study
 - [ ] Paste the URL into LinkedIn's [Post Inspector](https://www.linkedin.com/post-inspector/) to check the preview image
-- [ ] Add the URL to your LinkedIn profile, GitHub profile, Upwork and CV
+- [ ] Add https://omarsheta.com to your LinkedIn profile, GitHub profile and Upwork (the CV already has it)

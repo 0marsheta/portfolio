@@ -53,8 +53,8 @@ Work top to bottom. Sections A–D are needed for the **portfolio launch**; E–
 | ⬜ Import the GitHub repo into Vercel, project name `omar-sheta` (README §6) | | ⬜ |
 | ⬜ After deploy: run **PageSpeed Insights** on home + one case study (local perf numbers were noisy) | | ⬜ |
 | ⬜ After deploy: check the link preview with LinkedIn **Post Inspector** | | ⬜ |
-| ⬜ Rebuild the CV with your live URL: `$env:PORTFOLIO_URL="https://…"; node scripts/cv/build-cv.mjs`, then commit | | ⬜ |
-| ⬜ Update the portfolio URLs in `n8n-workflows/README.md` + project READMEs if your address isn't `omar-sheta.vercel.app` | | ⬜ |
+| CV rebuilt with the live URL (`PORTFOLIO_URL=https://omarsheta.com`); public PDF links to omarsheta.com, no phone | PDF link targets + visual check | ✅ |
+| Portfolio URLs in `n8n-workflows/README.md` + project READMEs → https://omarsheta.com | `git grep vercel.app` → none | ✅ |
 | ⬜ Test on your phone: dark/light, menu, contact form, CV download | | ⬜ |
 
 ## C-CF. Portfolio on Cloudflare (current)
