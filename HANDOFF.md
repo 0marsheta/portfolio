@@ -58,10 +58,21 @@ Each step says who does it. 🔐 = account change: **the user approves it explic
     - the timeout message says the message may have arrived and asks not to resend
     - an identical resend after a timeout is blocked in the browser (n8n also dedupes identical email + text for 24 h)
   - Tested: 12/12 Worker tests, e2e 15/15, and browser runs with a 15 s fake n8n (success shown) and a forced timeout (honest message; identical resend blocked; edited message sent).
-  - **Needs:** a redeploy (`npx.cmd wrangler deploy`), then a retest of step 4.
+  - Committed as `6fe62b6`, redeployed by the user; the live retest showed **"Message sent. Thank you!"**, with the Gmail email and an `accepted` row. ✅
+- Step 5 done: scoped API token ("Edit Cloudflare Workers", the user's account + `omarsheta.com` only); GitHub secrets `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`; variable `CF_DEPLOY_ENABLED=true`. No required reviewer on the `production` environment, so **every push to `main` deploys** after the tests pass. The first automatic deploy is the commit that adds this line.
+- **Remaining (user):**
+  - optionally `npx.cmd wrangler logout` on the PC
+  - PageSpeed + LinkedIn Post Inspector
+  - Claude can then update the README/CV links to `https://omarsheta.com` (§0 step 6)
 - **Possible later improvement (needs explicit approval, it's an n8n change):** in Contact · Core, respond right after the duplicate check and do Sheets + Gmail afterwards. Visitors would wait ~3–5 s instead of ~15 s.
 
-**Not verified yet:** anything on the real Cloudflare network (custom domain, certificate, `_headers` in production, the real `CF-Connecting-IP`), and Worker → real n8n with the real secret.
+**Verified live:**
+- custom domain + certificate
+- `_headers` (all security headers), clean URLs / 307 redirects, 404 page, immutable assets
+- `www` 301
+- the contact flow Worker → n8n with the real secret (real message delivered)
+
+**Not verified:** behaviour under real abuse (the Worker's rate limit is best-effort; n8n's Abuse Guard is the real limit).
 
 ---
 
@@ -70,12 +81,12 @@ Each step says who does it. 🔐 = account change: **the user approves it explic
 | Area | Status |
 | --- | --- |
 | Portfolio site (Astro) | **Complete, verified, pushed. NOT deployed.** `npm run verify` passes; Lighthouse 100/100/100 (A11y/BP/SEO) on all pages |
-| Hosting decision | **Cloudflare Worker + static assets** on **omarsheta.com** (free plan), decided 2026-11-29. Built and tested locally, **not deployed** (§0). The VPS variant (§10) is paused: the VPS is the instructor's and the user has no root access. n8n stays there as the backend. Vercel remains a documented alternative |
+| Hosting decision | **Cloudflare Worker + static assets** on **omarsheta.com** (free plan), decided 2026-11-29. **LIVE at https://omarsheta.com**, with automatic deploys from GitHub (§0). The VPS variant (§10) is paused: the VPS is the instructor's and the user has no root access. n8n stays there as the backend. Vercel remains a documented alternative |
 | n8n portfolio workflows | **3 projects + contact form built and tested** on the user's self-hosted n8n 2.48.7 (80/80 end-to-end checks) |
 | Contact form backend | **Contact · Webhook is PUBLISHED** (by the user) with **Header Auth** configured. Probe without the secret → **403**, verified 2026-11-28 |
 | Other public triggers | Lead Intake, Store Intake, Follow-up Schedule, Content Weekly Briefs, Test Runner: **all OFF** |
 | GitHub | Both repos pushed, working trees clean (§5) |
-| Next step | §0: (with approval) first deploy from the PC with Wrangler, secrets typed by the user, www redirect, real contact-form message, then GitHub automatic deploys |
+| Next step | Post-launch (§0 step 6–7): README/CV links to omarsheta.com, PageSpeed + Post Inspector; optional n8n "respond early" speed-up (needs approval) |
 
 ---
 

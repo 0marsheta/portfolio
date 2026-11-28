@@ -64,11 +64,11 @@ Work top to bottom. Sections A–D are needed for the **portfolio launch**; E–
 | Worker runs the **same** contact logic; IP from `CF-Connecting-IP`; spoofed `X-Forwarded-For` / `X-Forwarded-Host` ignored; secrets only from the Worker env | `npm run test:worker` (9) + mutation check | ✅ |
 | Static site under `wrangler dev`: headers from `_headers`, clean URLs, 404 page, immutable assets, downloads; full contact flow to a fake n8n; real form in a browser | `worker/worker.e2e.mjs` (15) | ✅ |
 | Worker bundles for deploy (8 KB) | `wrangler deploy --dry-run` | ✅ |
-| ⬜ Contact secret ready (same as the n8n Header Auth credential) | DEPLOY-CLOUDFLARE §2 | ⬜ |
-| ⬜ First deploy, then type both secrets with `wrangler secret put` | §3 (needs approval) | ⬜ |
-| ⬜ www → bare domain redirect | §4 | ⬜ |
-| ⬜ Real form message: email + `Submissions` row | §5 | ⬜ |
-| ⬜ Scoped API token + GitHub secrets + `CF_DEPLOY_ENABLED=true` | §6 | ⬜ |
+| New contact secret in the n8n credential + password manager | DEPLOY-CLOUDFLARE §2 | ✅ |
+| First deploy; both secrets set with `wrangler secret put` | §3 | ✅ |
+| www → bare domain redirect (301) | §4 | ✅ |
+| Real form message: success shown, email + `accepted` row (after the 25 s timeout fix) | §5 | ✅ |
+| Scoped API token + GitHub secrets + `CF_DEPLOY_ENABLED=true` | §6 | ✅ |
 | ⬜ PageSpeed + LinkedIn Post Inspector on https://omarsheta.com | | ⬜ |
 
 ## C-VPS. Portfolio on the VPS (paused: not your server)
